@@ -16,7 +16,11 @@ import com.example.pokemonalertsv2.data.dextracker.DexTrackerCollection
 import com.example.pokemonalertsv2.data.dextracker.DexTrackerEntry
 import com.example.pokemonalertsv2.data.dextracker.DexTrackerRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /** One Dex Tracker collection with its entries. */
@@ -26,6 +30,8 @@ internal data class DexTrackerList(val collection: DexTrackerCollection, val ent
 internal class DexTrackerSource(
     val connected: Boolean,
     val busy: Boolean,
+    /** Some lists have not been read yet, so [lists] is not the whole picture. */
+    val loading: Boolean,
     val lists: List<DexTrackerList>,
     val connect: () -> Unit,
     val disconnect: () -> Unit
@@ -42,22 +48,26 @@ internal fun rememberDexTrackerSource(onMessage: (String) -> Unit): DexTrackerSo
     val uid by repository.uid.collectAsStateWithLifecycle()
     var busy by remember { mutableStateOf(false) }
     val user = uid
+    var loading = false
     val lists = if (user == null) emptyList() else {
         val collections by remember(user) {
-            repository.collections(user).catch { onMessage(it.message ?: "Dex Tracker could not be read") }
-        }.collectAsStateWithLifecycle(initialValue = emptyList())
-        collections.filterNot { it.archived }.map { collection ->
+            repository.collections(user).settled { onMessage(it.message ?: "Dex Tracker could not be read") }
+        }.collectAsStateWithLifecycle(initialValue = null)
+        if (collections == null) loading = true
+        collections.orEmpty().filterNot { it.archived }.mapNotNull { collection ->
             key(collection.id) {
                 val entries by remember(user, collection.id) {
-                    repository.entries(user, collection.id).catch { }
-                }.collectAsStateWithLifecycle(initialValue = emptyList())
-                DexTrackerList(collection, entries)
+                    repository.entries(user, collection.id).settled { }
+                }.collectAsStateWithLifecycle(initialValue = null)
+                if (entries == null) loading = true
+                entries?.let { DexTrackerList(collection, it) }
             }
         }
     }
     return DexTrackerSource(
         connected = user != null,
         busy = busy,
+        loading = loading,
         lists = lists,
         connect = {
             if (!busy) {
@@ -77,6 +87,15 @@ internal fun rememberDexTrackerSource(onMessage: (String) -> Unit): DexTrackerSo
         },
         disconnect = { scope.launch { repository.signOut(context) } }
     )
+}
+
+/** Keeps the last list when reading fails; a list that never came counts as empty, not as loading. */
+private fun <T> Flow<List<T>>.settled(onError: suspend (Throwable) -> Unit): Flow<List<T>?> = flow {
+    var seen = false
+    emitAll(onEach { seen = true }.catch { error ->
+        onError(error)
+        if (!seen) emit(emptyList())
+    })
 }
 
 private fun Context.findActivity(): Activity? {

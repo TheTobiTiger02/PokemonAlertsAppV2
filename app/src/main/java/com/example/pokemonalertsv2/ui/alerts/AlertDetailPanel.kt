@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -139,8 +140,9 @@ internal fun AlertDetailTopBar(
  */
 @Composable
 internal fun AlertDetailHero(alert: PokemonAlert, onExpand: () -> Unit, modifier: Modifier = Modifier) {
+    val hasPlace = validAlertCoordinates(alert) != null
     var isMap by remember(alert.uniqueId) {
-        mutableStateOf(alert.imageUrl.isNullOrBlank() && validAlertCoordinates(alert) != null)
+        mutableStateOf(alert.imageUrl.isNullOrBlank() && hasPlace)
     }
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     BoxWithConstraints(modifier.clipToBounds().clickable(onClickLabel = stringResource(R.string.alert_image), onClick = onExpand)) {
@@ -149,10 +151,12 @@ internal fun AlertDetailHero(alert: PokemonAlert, onExpand: () -> Unit, modifier
             rounded = false,
             darkMap = LocalAppDarkTheme.current,
             drawMapAttribution = false,
-            modifier = if (isMap) {
-                Modifier.requiredHeight(maxOf(maxHeight, windowHeight * 0.7f))
-            } else {
-                Modifier.fillMaxSize()
+            // Without a place the picture is just the Pokémon: show it whole, not blown up.
+            contentScale = if (hasPlace) ContentScale.Crop else ContentScale.Fit,
+            modifier = when {
+                isMap -> Modifier.requiredHeight(maxOf(maxHeight, windowHeight * 0.7f))
+                hasPlace -> Modifier.fillMaxSize()
+                else -> Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(top = 12.dp, bottom = PANEL_CORNER + 12.dp)
             },
             onMapFallbackChanged = { isMap = it }
         )

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -84,6 +85,7 @@ import com.example.pokemonalertsv2.data.alertPreferencesDataStore
 import com.example.pokemonalertsv2.tracking.isEligibleArrivalDestination
 import com.example.pokemonalertsv2.tracking.rememberArrivalTrackingUiController
 import com.example.pokemonalertsv2.util.TimeUtils
+import com.example.pokemonalertsv2.util.validAlertCoordinates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -188,6 +190,8 @@ fun AlertDetailScreen(
                     val splitPane = detailSplitPaneWidth(maxWidth)
                     // The panel is as tall as its content, but always leaves the map a third.
                     val panelMaxHeight = maxHeight * 0.66f
+                    // A raid started by hand has no place, so its picture stays small.
+                    val hasPlace = validAlertCoordinates(alert) != null
                     if (splitPane != null) {
                         Row(Modifier.fillMaxSize()) {
                             hero(Modifier.weight(1f).fillMaxHeight())
@@ -198,13 +202,14 @@ fun AlertDetailScreen(
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
-                            hero(Modifier.weight(1f).fillMaxWidth())
+                            hero((if (hasPlace) Modifier.weight(1f) else Modifier.height(200.dp)).fillMaxWidth())
                             // Drawn over the map's lower edge, so the rounded corners sit on the map.
                             Surface(
                                 shape = RoundedCornerShape(topStart = PANEL_CORNER, topEnd = PANEL_CORNER),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.overlapAbove(PANEL_CORNER).heightIn(max = panelMaxHeight)
+                                modifier = Modifier.overlapAbove(PANEL_CORNER)
+                                    .then(if (hasPlace) Modifier.heightIn(max = panelMaxHeight) else Modifier.weight(1f))
                             ) {
                                 panel(Modifier)
                             }

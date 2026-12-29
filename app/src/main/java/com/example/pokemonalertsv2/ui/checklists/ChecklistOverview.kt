@@ -131,6 +131,8 @@ internal fun ChecklistList(
         ListHeader(busy, onNewChecklist, onAddGoDex, onAccountCollections, onOpenSettings)
         Text(
             when {
+                // Counting before every list is read would claim something that is not true.
+                dexTracker?.loading == true -> stringResource(R.string.dextracker_loading)
                 lists.isEmpty() -> stringResource(R.string.checklists_empty_title)
                 lists.size == 1 && lists[0].complete -> stringResource(R.string.checklists_one_complete)
                 lists.all { it.complete } -> stringResource(R.string.checklists_all_complete)
@@ -262,9 +264,11 @@ private fun DexTrackerSourceRow(source: DexTrackerSource) {
     Box {
         SourceRow(
             title = stringResource(R.string.dextracker_title),
-            body = if (source.connected) {
-                pluralStringResource(R.plurals.checklists_connected, source.lists.size, source.lists.size)
-            } else stringResource(R.string.dextracker_off),
+            body = when {
+                source.loading -> stringResource(R.string.dextracker_loading)
+                source.connected -> pluralStringResource(R.plurals.checklists_connected, source.lists.size, source.lists.size)
+                else -> stringResource(R.string.dextracker_off)
+            },
             action = stringResource(if (source.connected) R.string.checklists_manage else R.string.checklists_connect),
             enabled = !source.busy,
             onAction = { if (source.connected) menuOpen = true else source.connect() }
