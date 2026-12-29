@@ -249,7 +249,9 @@ internal fun AlertPrimaryButtons(
     modifier: Modifier = Modifier,
     minHeight: Dp = 48.dp,
     shape: Shape = ButtonDefaults.shape,
-    navigateWeight: Float = 1f
+    navigateWeight: Float = 1f,
+    /** Off for an alert without a place, such as a raid started by hand. */
+    navigateEnabled: Boolean = true
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -276,6 +278,7 @@ internal fun AlertPrimaryButtons(
         }
         Button(
             onClick = onNavigate,
+            enabled = navigateEnabled,
             modifier = Modifier
                 .weight(navigateWeight)
                 .heightIn(min = minHeight),

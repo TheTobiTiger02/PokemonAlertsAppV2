@@ -166,6 +166,7 @@ fun AlertDetailScreen(
             AlertDetailActionBar(
                 isGoing = isGoing,
                 goingEnabled = alert.isEligibleArrivalDestination(),
+                navigateEnabled = alert.googleMapsUri != null,
                 onGoingClick = { arrivalTracking.onToggle(alert) },
                 onNavigateClick = { openMapForAlert(context, alert) }
             )
@@ -455,6 +456,7 @@ internal fun AlertDetailActionBar(
     modifier: Modifier = Modifier,
     isGoing: Boolean,
     goingEnabled: Boolean,
+    navigateEnabled: Boolean = true,
     onGoingClick: () -> Unit,
     onNavigateClick: () -> Unit
 ) {
@@ -469,6 +471,7 @@ internal fun AlertDetailActionBar(
                 minHeight = 52.dp,
                 shape = MaterialTheme.shapes.medium,
                 navigateWeight = 1.35f,
+                navigateEnabled = navigateEnabled,
                 modifier = Modifier
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp)
