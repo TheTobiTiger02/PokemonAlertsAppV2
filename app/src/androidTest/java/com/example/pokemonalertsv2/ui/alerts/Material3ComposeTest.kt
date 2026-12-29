@@ -65,10 +65,10 @@ class Material3ComposeTest {
 
         composeRule.onNodeWithText("I\u2019m going").assertHasClickAction()
         composeRule.onNodeWithText("Navigate").assertHasClickAction()
-        composeRule.onNodeWithText("Snooze").assertHasClickAction()
-        composeRule.onNodeWithContentDescription("Open alert in picture-in-picture")
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.alerts_snooze_alert)).assertHasClickAction()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.alerts_open_in_picture_in_picture))
             .assertHasClickAction()
-        composeRule.onNodeWithText("Share").assertHasClickAction()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.alerts_share_alert)).assertHasClickAction()
         composeRule.onNodeWithText("More").assertDoesNotExist()
     }
 

@@ -76,7 +76,8 @@ object MapFallbackImageGenerator {
         zoom: Int = DEFAULT_ZOOM,
         drawCenterMarker: Boolean = true,
         // Off where the caller shows its own attribution, or the credit appears twice.
-        drawAttribution: Boolean = true
+        drawAttribution: Boolean = true,
+        dark: Boolean = false
     ): Bitmap? = withContext(Dispatchers.IO) {
         try {
             // Validate coordinates
@@ -85,7 +86,7 @@ object MapFallbackImageGenerator {
             if (abs(latitude) < 0.0001 && abs(longitude) < 0.0001) return@withContext null
 
             val cacheKey =
-                "$STYLE_VERSION|$latitude|$longitude|${thumbnailUrl.orEmpty()}|$outputWidth|$outputHeight|$zoom|$drawCenterMarker|$drawAttribution"
+                "$STYLE_VERSION|$latitude|$longitude|${thumbnailUrl.orEmpty()}|$outputWidth|$outputHeight|$zoom|$drawCenterMarker|$drawAttribution|$dark"
             bitmapCache.get(cacheKey)
                 ?.takeUnless { it.isRecycled }
                 ?.let { return@withContext it.copy(Bitmap.Config.ARGB_8888, false) }
@@ -150,10 +151,10 @@ object MapFallbackImageGenerator {
             val canvas = Canvas(output)
 
             // Light neutral background (visible if tiles fail to load)
-            canvas.drawColor(0xFFE8EAED.toInt())
+            canvas.drawColor(if (dark) 0xFF20252E.toInt() else 0xFFE8EAED.toInt())
 
             val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                colorFilter = mutedMapColorFilter()
+                colorFilter = if (dark) darkMapColorFilter() else mutedMapColorFilter()
             }
 
             // Draw map tiles in a muted, lighter style closer to API alert images.
@@ -237,6 +238,33 @@ object MapFallbackImageGenerator {
             )
         )
         matrix.postConcat(lift)
+        return ColorMatrixColorFilter(matrix)
+    }
+
+    /**
+     * The same tiles for the dark theme: lightness is turned around while each colour keeps its hue
+     * (invert, then half a turn round the hue circle), so parks stay green and water stays blue.
+     */
+    private fun darkMapColorFilter(): ColorMatrixColorFilter {
+        val matrix = ColorMatrix(
+            floatArrayOf(
+                -0.82f, 0f, 0f, 0f, 232f,
+                0f, -0.82f, 0f, 0f, 232f,
+                0f, 0f, -0.82f, 0f, 232f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+        matrix.postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    -0.574f, 1.43f, 0.144f, 0f, 0f,
+                    0.426f, 0.43f, 0.144f, 0f, 0f,
+                    0.426f, 1.43f, -0.856f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+        matrix.postConcat(ColorMatrix().apply { setSaturation(0.55f) })
         return ColorMatrixColorFilter(matrix)
     }
 

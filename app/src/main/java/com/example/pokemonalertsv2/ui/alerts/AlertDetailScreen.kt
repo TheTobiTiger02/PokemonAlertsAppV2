@@ -2,57 +2,44 @@
 
 package com.example.pokemonalertsv2.ui.alerts
 
-import com.example.pokemonalertsv2.ui.theme.OnBrightAccent
-import com.example.pokemonalertsv2.ui.theme.ShinyGold
 import com.example.pokemonalertsv2.ui.theme.Dimens
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
 import android.annotation.SuppressLint
-import android.location.Location
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -75,9 +62,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -94,17 +79,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.pokemonalertsv2.ui.motion.appSharedAxisX
 import com.example.pokemonalertsv2.ui.counters.RaidCountersScreen
-import com.example.pokemonalertsv2.ui.counters.RaidCountersTeaser
 import com.example.pokemonalertsv2.ui.counters.RaidCountersUiState
 import com.example.pokemonalertsv2.data.alertPreferencesDataStore
 import com.example.pokemonalertsv2.tracking.isEligibleArrivalDestination
 import com.example.pokemonalertsv2.tracking.rememberArrivalTrackingUiController
-import com.example.pokemonalertsv2.ui.motion.appCollapseOut
-import com.example.pokemonalertsv2.ui.motion.appExpandIn
-import com.example.pokemonalertsv2.ui.motion.appFadeThrough
-import com.example.pokemonalertsv2.ui.theme.LocalAppDarkTheme
 import com.example.pokemonalertsv2.util.TimeUtils
-import com.example.pokemonalertsv2.util.validAlertCoordinates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -139,12 +118,6 @@ fun AlertDetailScreen(
     val goDexStatus = rememberGoDexStatus(alert)
     val actionBarClearance = 84.dp +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val visualStyle = remember(alert) { resolveAlertVisualStyle(alert) }
-    val categoryAccent = Color(visualStyle.category.accentArgb)
-    val darkTheme = LocalAppDarkTheme.current
-    var isMapFallback by remember(alert.uniqueId) {
-        mutableStateOf(alert.imageUrl.isNullOrBlank() && validAlertCoordinates(alert) != null)
-    }
     var showSnoozeDialog by remember { mutableStateOf(false) }
     var showExpandedImage by remember(alert.uniqueId) { mutableStateOf(false) }
     var defaultSnoozeMinutes by remember { mutableStateOf(10) }
@@ -176,382 +149,76 @@ fun AlertDetailScreen(
             onBack = { countersOpen = false }
         )
     } else {
+        val panel: @Composable (Modifier) -> Unit = { panelModifier ->
+            AlertDetailPanel(
+                alert = alert,
+                goDexStatus = goDexStatus,
+                isGoing = isGoing,
+                raidCountersState = raidCountersState,
+                raidCountersActions = raidCountersActions,
+                onOpenCounters = openCounters,
+                modifier = panelModifier
+            )
+        }
+        val actionBar: @Composable () -> Unit = {
+            AlertDetailActionBar(
+                isGoing = isGoing,
+                goingEnabled = alert.isEligibleArrivalDestination(),
+                onGoingClick = { arrivalTracking.onToggle(alert) },
+                onNavigateClick = { openMapForAlert(context, alert) }
+            )
+        }
+        val hero: @Composable (Modifier) -> Unit = { heroModifier ->
+            AlertDetailHero(alert = alert, onExpand = { showExpandedImage = true }, modifier = heroModifier)
+        }
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-            ) {
-                // On a wide screen the picture or map takes the left and the details a pane on
-                // the right, instead of a 240 dp strip over a scroll that runs the full width.
-                val splitPane = detailSplitPaneWidth(maxWidth)
-                val heroModifier = if (splitPane != null) {
-                    Modifier.width(maxWidth - splitPane).fillMaxHeight()
-                } else {
-                    Modifier.fillMaxWidth().height(ALERT_DETAIL_HERO_IMAGE_HEIGHT)
-                }
-                val bodyModifier = if (splitPane != null) {
-                    Modifier.width(splitPane).fillMaxHeight().statusBarsPadding()
-                } else {
-                    Modifier.fillMaxWidth().height(maxHeight - ALERT_DETAIL_HERO_IMAGE_HEIGHT)
-                }
-                val paneAlignment = if (splitPane != null) Alignment.BottomEnd else Alignment.BottomCenter
-                val paneWidth = if (splitPane != null) Modifier.width(splitPane) else Modifier
-                SplitOrStack(split = splitPane != null, modifier = Modifier.fillMaxSize()) {
-                    // Hero image section
-                    Box(
-                        modifier = heroModifier
-                    ) {
-                        AlertImage(
-                            alert = alert,
-                            rounded = false,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable { showExpandedImage = true },
-                            onMapFallbackChanged = { isMapFallback = it }
-                        )
-
-                        // Top Bar Scrim
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(if (isMapFallback) 72.dp else 100.dp)
-                                .align(Alignment.TopCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = if (isMapFallback) {
-                                            listOf(
-                                                MaterialTheme.colorScheme.scrim.copy(
-                                                    alpha = if (darkTheme) 0.34f else 0f
-                                                ),
-                                                Color.Transparent
-                                            )
-                                        } else {
-                                            listOf(
-                                                MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
-                                                MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-                                            )
-                                        }
-                                    )
-                                )
-                        )
-
-                        // Bottom Gradient for text readability
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(if (isMapFallback) 24.dp else 96.dp)
-                                .align(Alignment.BottomCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = if (isMapFallback) {
-                                            listOf(
-                                                Color.Transparent,
-                                                MaterialTheme.colorScheme.background
-                                            )
-                                        } else {
-                                            listOf(
-                                                MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-                                                MaterialTheme.colorScheme.background.copy(alpha = 0.64f),
-                                                MaterialTheme.colorScheme.background
-                                            )
-                                        }
-                                    )
-                                )
-                        )
-
-                        // Top-left actions
-                        val activity = LocalContext.current as? android.app.Activity
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .statusBarsPadding()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            FilledIconButton(
-                                onClick = { onBack?.invoke() ?: activity?.finish() },
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.ArrowBack,
-                                    contentDescription = stringResource(id = R.string.back)
-                                )
-                            }
-
-                            if (onEnterPictureInPicture != null) {
-                                FilledIconButton(
-                                    onClick = { onEnterPictureInPicture() },
-                                    colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                        contentColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_pip),
-                                        contentDescription = stringResource(R.string.alerts_open_in_picture_in_picture)
-                                    )
-                                }
+            Column(Modifier.fillMaxSize()) {
+                AlertDetailTopBar(
+                    alert = alert,
+                    onBack = onBack,
+                    onEnterPictureInPicture = onEnterPictureInPicture,
+                    onSnooze = { showSnoozeDialog = true },
+                    onShare = { scope.launch { AlertShareCard.share(context, alert) } }
+                )
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                    // On a wide screen the map takes the left and the panel stands on the right.
+                    val splitPane = detailSplitPaneWidth(maxWidth)
+                    // The panel is as tall as its content, but always leaves the map a third.
+                    val panelMaxHeight = maxHeight * 0.66f
+                    if (splitPane != null) {
+                        Row(Modifier.fillMaxSize()) {
+                            hero(Modifier.weight(1f).fillMaxHeight())
+                            Column(Modifier.width(splitPane).fillMaxHeight()) {
+                                panel(Modifier.weight(1f))
+                                actionBar()
                             }
                         }
-
-                        // Snooze and share sit with the other window-level actions, so the
-                        // bottom bar only carries the two things you do next.
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .statusBarsPadding()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            val overlayColors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            )
-                            if (!alert.isExpiredAt(System.currentTimeMillis())) {
-                                FilledIconButton(onClick = { showSnoozeDialog = true }, colors = overlayColors) {
-                                    Icon(Icons.Filled.Notifications, contentDescription = stringResource(R.string.alerts_snooze_alert))
-                                }
-                            }
-                            FilledIconButton(
-                                onClick = { scope.launch { AlertShareCard.share(context, alert) } },
-                                colors = overlayColors
-                            ) {
-                                Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.alerts_share_alert))
-                            }
-                        }
-
-                        // Shiny indicator, bottom left of the picture
-                            if (alert.isShiny == true) {
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            hero(Modifier.weight(1f).fillMaxWidth())
+                            // Drawn over the map's lower edge, so the rounded corners sit on the map.
                             Surface(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(16.dp),
-                                shape = MaterialTheme.shapes.small,
-                                color = ShinyGold.copy(alpha = 0.20f)
+                                shape = RoundedCornerShape(topStart = PANEL_CORNER, topEnd = PANEL_CORNER),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.overlapAbove(PANEL_CORNER).heightIn(max = panelMaxHeight)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Star,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = ShinyGold
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.alerts_shiny),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = ShinyGold
-                                    )
-                                }
+                                panel(Modifier)
                             }
+                            actionBar()
                         }
                     }
-
-                    // Content section - scrollable
-                    Column(
-                        modifier = bodyModifier
-                            .verticalScroll(rememberScrollState())
-                            .background(MaterialTheme.colorScheme.background)
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Pokemon Name and Type Badge Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = formatAlertTitle(alert),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                // Pokemon form if available
-                                alert.pokemonForm?.takeIf { it.isNotBlank() }?.let { form ->
-                                    Text(
-                                        text = form,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                GoDexStatusPill(goDexStatus)
-                                ChecklistBadgePills(rememberChecklistBadges(alert))
-                                goDexStatus.evolutionTargets.forEach { target ->
-                                    Text(
-                                        text = stringResource(R.string.alerts_evolution_needed_x, target.displayName),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                goDexStatus.formChangeTargets.forEach { target ->
-                                    Text(
-                                        text = stringResource(R.string.alerts_form_change_needed_x, target.displayName),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                GoDexCaughtAction(
-                                    alert = alert,
-                                    matchResult = goDexStatus,
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    presentation = GoDexCaughtActionPresentation.LABELED
-                                )
-                                // Pokedex ID
-                                alert.pokedexId?.let { dexId ->
-                                    Text(
-                                        text = "#${dexId.toString().padStart(4, '0')}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            // Type Badges
-                            val typeList = alert.type?.takeIf { it.isNotEmpty() }
-                            if (typeList != null) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.padding(start = 8.dp)
-                                ) {
-                                    typeList.forEach { typeName ->
-                                        AlertPill(
-                                            text = typeName.uppercase(),
-                                            containerColor = categoryAccent.copy(alpha = 0.18f),
-                                            contentColor = categoryAccent
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (alert.isInvalidated) {
-                            InvalidationBanner(alert = alert)
-                        }
-
-                        // Time & Status
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            shape = MaterialTheme.shapes.large,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                val statusClock = rememberCountdownClock()
-                                Text(
-                                    text = stringResource(R.string.alerts_status),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                CountdownAndEndTimeRow(alert = alert, countdownClock = statusClock)
-
-                                // Created at timestamp
-                                TimeUtils.formatPostedTime(alert.createdAt)?.let { posted ->
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = posted,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-
-                        if (alert.isWeatherChange &&
-                            (weatherTransitionLabel(alert) != null || alert.affectedAlerts.isNotEmpty())
-                        ) {
-                            WeatherTransitionCard(alert = alert)
-                            alert.affectedAlerts.forEach { affectedAlert ->
-                                AffectedAlertDetailCard(alert = affectedAlert)
-                            }
-                        }
-
-                        // Stats Card (IVs, CP, Level, HundoCP)
-                        if (alert.formattedIv != null || alert.cp != null || alert.level != null || alert.hundoCP != null) {
-                            StatsCard(alert = alert)
-                        }
-
-                        // PvP Rankings Card
-                        alert.pvpRankings?.takeIf { it.isNotEmpty() }?.let { rankings ->
-                            PvpRankingsCard(rankings = rankings)
-                        }
-
-                        // Weather & Gender Info
-                        if (alert.isWeatherBoosted == true || alert.gender != null || alert.currentWeather != null) {
-                            WeatherAndGenderCard(alert = alert)
-                        }
-
-                        // Moves Card (for raids)
-                        alert.moves?.let { moves ->
-                            MovesCard(moves = moves)
-                        }
-
-                        // Best counters (raids only; the row hides itself otherwise). The
-                        // feature itself lives on RaidCountersScreen -- a screen's worth of UI
-                        // does not belong in this scroll column.
-                        RaidCountersTeaser(
-                            state = raidCountersState,
-                            actions = raidCountersActions,
-                            onOpen = { openCounters() }
-                        )
-
-                        // Location Card
-                        LocationCard(alert = alert)
-                        AnimatedVisibility(
-                            visible = isGoing,
-                            enter = appExpandIn(),
-                            exit = appCollapseOut()
-                        ) {
-                            GoingMapCard(alert = alert)
-                        }
-
-                        // Quest Info Card (for quests)
-                        if (alert.questTask != null || alert.questReward != null) {
-                            QuestCard(alert = alert)
-                        }
-
-                        // Rocket Info Card (for Rocket encounters)
-                        if (alert.gruntType?.isNotBlank() == true || alert.pokemonRewards?.isNotEmpty() == true) {
-                            RocketCard(
-                                gruntType = alert.gruntType,
-                                pokemonRewards = alert.pokemonRewards
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(actionBarClearance))
-                    }
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(if (splitPane != null) Alignment.BottomEnd else Alignment.BottomCenter)
+                            .then(if (splitPane != null) Modifier.width(splitPane) else Modifier)
+                            .padding(start = 16.dp, end = 16.dp, bottom = actionBarClearance)
+                    )
                 }
-                AlertDetailActionBar(
-                    modifier = Modifier.align(paneAlignment).then(paneWidth),
-                    accent = categoryAccent,
-                    isGoing = isGoing,
-                    goingEnabled = alert.isEligibleArrivalDestination(),
-                    onGoingClick = { arrivalTracking.onToggle(alert) },
-                    onNavigateClick = { openMapForAlert(context, alert) }
-                )
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier
-                        .align(paneAlignment)
-                        .then(paneWidth)
-                        .padding(start = 16.dp, end = 16.dp, bottom = actionBarClearance)
-                )
             }
         }
 
@@ -777,115 +444,30 @@ internal fun ExpandedAlertImageViewer(
 internal fun detailSplitPaneWidth(availableWidth: Dp): Dp? =
     if (availableWidth >= Dimens.TwoColumnBreakpoint) minOf(560.dp, availableWidth * 0.45f) else null
 
-/** A row when [split], else a column; the children size themselves for either. */
-@Composable
-private fun SplitOrStack(split: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    if (split) Row(modifier) { content() } else Column(modifier) { content() }
-}
-
+/** I'm going and Navigate, always in the same place and colour whatever the alert is. */
 @Composable
 internal fun AlertDetailActionBar(
     modifier: Modifier = Modifier,
-    accent: Color,
     isGoing: Boolean,
     goingEnabled: Boolean,
     onGoingClick: () -> Unit,
     onNavigateClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-        tonalElevation = 8.dp,
-        shadowElevation = 12.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalButton(
-                    onClick = onGoingClick,
-                    enabled = goingEnabled || isGoing,
-                    modifier = Modifier.weight(1.2f).height(56.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (isGoing) {
-                            MaterialTheme.colorScheme.errorContainer
-                        } else {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        },
-                        contentColor = if (isGoing) {
-                            MaterialTheme.colorScheme.onErrorContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        }
-                    )
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.LocationOn,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        AnimatedContent(
-                            targetState = isGoing,
-                            transitionSpec = { appFadeThrough() },
-                            label = "detail_going_action"
-                        ) { going ->
-                            Text(
-                                text = if (going) stringResource(R.string.tracking_stop) else stringResource(R.string.alerts_i_m_going),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-                FilledTonalButton(
-                    onClick = onNavigateClick,
-                    modifier = Modifier.weight(1.4f).height(56.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = accent,
-                        contentColor = if (accent.luminance() > 0.55f) {
-                            OnBrightAccent
-                        } else {
-                            Color.White
-                        }
-                    )
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_map),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.alerts_navigate),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            AlertPrimaryButtons(
+                isGoing = isGoing,
+                goingEnabled = goingEnabled,
+                onGoing = onGoingClick,
+                onNavigate = onNavigateClick,
+                minHeight = 52.dp,
+                shape = MaterialTheme.shapes.medium,
+                navigateWeight = 1.35f,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
         }
     }
 }

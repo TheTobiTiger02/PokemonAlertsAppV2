@@ -257,7 +257,6 @@
     <string name="alerts_stat_product">Stat-Produkt</string>
     <string name="alerts_stats">Werte</string>
     <string name="alerts_stats_moves_and_location">Werte, Attacken und Ort</string>
-    <string name="alerts_status">Status</string>
     <string name="alerts_stop_going">Nicht mehr hingehen</string>
     <string name="alerts_sync_pending">Sync ausstehend</string>
     <string name="alerts_tappable_species_and_loot">Tappable-Arten und Beute</string>
@@ -669,8 +668,6 @@
     <string name="events_upcoming">Demnächst</string>
     <string name="events_you_ll_be_reminded_x_min">Du wirst %1$s Min. vor Beginn erinnert</string>
     <string name="godex_choose_google_account">Google-Konto wählen</string>
-    <string name="whats_new_dex_tracker_look">Dex-Tracker-Sammlungen sehen jetzt aus wie die Web-App und funktionieren auch so: Übersicht mit Summen, Suche, Sortierung, Filter und Gruppen, und Karten, deren Stufen du antippst, um einen Fang, ein nicht zugeordnetes Exemplar oder einen Tausch abzuhaken. Tippe auf eine Karte für Zähler, Ersatz und letzte Aktivität.</string>
-    <string name="whats_new_dex_tracker_badges">Dex-Tracker-Sammlungen können jetzt auch Alarme markieren: Öffne die Einstellungen einer Sammlung, wähle ihre Art und schalte Alarme markieren ein.</string>
     <string name="godex_signed_in">Bei goDex angemeldet</string>
     <string name="godex_collections_title">Deine goDex-Sammlungen</string>
     <string name="godex_collections_hint">Hake die Sammlungen an, die du hinzufügen willst. Markierungen in der App gehen zurück an goDex.</string>
@@ -723,16 +720,9 @@
     <string name="history_alerts_by_hour">Alarme nach Stunde</string>
     <string name="history_all_areas">Alle Gebiete</string>
     <string name="history_busiest">Am aktivsten</string>
-    <string name="history_by_area">Nach Gebiet</string>
-    <string name="history_by_day_of_week">Nach Wochentag</string>
-    <string name="history_by_hour_of_day">Nach Tageszeit</string>
-    <string name="history_e_g_dratini">z. B. Dratini</string>
     <string name="history_exported_the_first_x_alerts">Die ersten %1$s Alarme exportiert</string>
     <string name="history_exported_x_alerts">%1$s Alarme exportiert</string>
-    <string name="history_history_covers_about_the_last_x">Der Verlauf umfasst etwa die letzten %1$s Tage</string>
-    <string name="history_look_back">Zeitraum</string>
     <string name="history_matching_species_x">Passende Arten%1$s</string>
-    <string name="history_most_often_in_x_x_of">Am häufigsten in %1$s (%2$s von %3$s)</string>
     <string name="history_most_seen_species">Am häufigsten gesehene Arten</string>
     <string name="history_most_seen_species_x">Am häufigsten gesehene Arten%1$s</string>
     <string name="history_name_or_pok_dex">Name oder Pokédex-Nr.</string>
@@ -740,7 +730,6 @@
     <string name="history_no_wild_pok_mon_were_first">In dieser Stunde wurden keine wilden Pokémon zum ersten Mal gesehen.</string>
     <string name="history_nothing_matching_turned_up_in_the">In den letzten %1$s ist nichts Passendes aufgetaucht.</string>
     <string name="history_outside_named_areas">Außerhalb benannter Gebiete</string>
-    <string name="history_per_day">Pro Tag</string>
     <string name="history_pok_mon_first_seen">Pokémon zuerst gesehen</string>
     <string name="history_previous_hour">Vorherige Stunde</string>
     <string name="history_search_species">Art suchen</string>
@@ -752,18 +741,15 @@
     <string name="history_tap_a_bar_to_see_that">Tippe auf einen Balken, um den Tag zu sehen.</string>
     <string name="history_today_so_far">Heute bisher</string>
     <string name="history_try_again">Erneut versuchen</string>
-    <string name="history_type_a_species_or_pick_one">Gib eine Art ein oder wähle eine heute gesehene, um ihre aktivsten Stunden und Orte zu sehen.</string>
     <string name="history_updating">Wird aktualisiert…</string>
     <string name="history_usual">Üblich</string>
     <string name="history_usual_day">Üblicher Tag</string>
-    <string name="history_when_and_where_a_pok_mon">Wann und wo ein Pokémon zuletzt aufgetaucht ist.</string>
     <string name="history_where_they_spawned">Wo sie erschienen</string>
     <string name="history_whole_range">Ganzer Zeitraum</string>
     <string name="history_wild_spawns">Wilde Spawns</string>
     <string name="history_x_00_x_active_spawnpoints">%1$s:00, %2$s aktive Spawnpunkte</string>
     <string name="history_x_00_x_alerts">%1$s:00, %2$s Alarme</string>
     <string name="history_x_day_s_before_live_scanning">%1$s Tag(e) vor dem Live-Scan sind nicht enthalten.</string>
-    <string name="history_x_of_them_were_100">%1$s davon waren 100 %%.</string>
     <string name="history_x_sightings_of_x_species_x">%1$s Sichtungen von %2$s Arten%3$s</string>
     <string name="history_x_x_more">%1$s · +%2$s weitere</string>
     <string name="hunt_1_exact_quest">1 exakte Quest</string>
@@ -1161,4 +1147,37 @@
     <string name="widget_sorting_only_changes_the_order_never">Sortierung ändert nur die Reihenfolge, nie welche Alarme passen.</string>
     <string name="widget_today_in_x">heute, in %1$s</string>
     <string name="widget_widget_configuration">Widget-Einstellungen</string>
+    <string name="alerts_until_x">bis %1$s</string>
+    <string name="alerts_x_away">%1$s entfernt</string>
+    <string name="alerts_hundo_cp">WP bei 100%%</string>
+    <string name="alerts_hundo_cp_boosted">verstärkt</string>
+    <string name="alerts_boosted_short">verstärkt</string>
+    <string name="history_pick_species">Pokémon wählen</string>
+    <string name="history_pick_species_body">Sieh, wann und wo es aufgetaucht ist, aus den Alarmen der letzten %1$s.</string>
+    <string name="history_range_menu">Zeitraum: %1$s</string>
+    <string name="history_best_full">Beste Chancen: %1$s und gegen %2$s in %3$s</string>
+    <string name="history_best_no_area">Beste Chancen: %1$s und gegen %2$s</string>
+    <string name="history_best_hour">Am häufigsten gegen %1$s in %2$s</string>
+    <string name="history_best_hour_only">Am häufigsten gegen %1$s</string>
+    <string name="history_best_area">Am häufigsten in %1$s</string>
+    <string name="history_no_pattern">Noch kein klares Muster</string>
+    <plurals name="history_every_x_days"><item quantity="one">etwa eine am Tag</item><item quantity="other">etwa eine alle %1$d Tage</item></plurals>
+    <string name="history_about_one_a_day">etwa eine am Tag</string>
+    <string name="history_about_x_a_day">etwa %1$s am Tag</string>
+    <string name="history_small_sample">Das sind wenige Daten, also nur ein Hinweis.</string>
+    <string name="history_rate_sentence">%1$s in %2$s, %3$s.</string>
+    <string name="history_capped">Es gab mehr, als die App laden kann. Das hier umfasst nur die neuesten %1$s.</string>
+    <string name="history_hour">Uhrzeit</string>
+    <string name="history_weekday">Wochentag</string>
+    <string name="history_area">Gebiet</string>
+    <string name="history_kind">Art</string>
+    <string name="history_last_seen">Zuletzt gesehen</string>
+    <string name="history_x_colon_x">%1$s: %2$d</string>
+    <string name="history_look_at_x">%1$s ansehen</string>
+    <string-array name="history_weekdays_plural"><item>montags</item><item>dienstags</item><item>mittwochs</item><item>donnerstags</item><item>freitags</item><item>samstags</item><item>sonntags</item></string-array>
+    <plurals name="history_sightings_count"><item quantity="one">%1$d Sichtung</item><item quantity="other">%1$d Sichtungen</item></plurals>
+    <plurals name="history_days_count"><item quantity="one">%1$d Tag</item><item quantity="other">%1$d Tagen</item></plurals>
+    <string name="whats_new_detail_panel">Alarmdetails zeigen eine große Karte und ein Feld darunter: Name, Restzeit, Werte und Ort, jeweils einmal. Die Karte folgt dem dunklen Design.</string>
+    <string name="whats_new_checklists_first">Checklisten zeigt zuerst deine Listen und was noch fehlt. Konten und neue Listen stehen darunter oder unter Hinzufügen.</string>
+    <string name="whats_new_insights_answer">Spawn-Einblicke antwortet mit einem Satz: bester Wochentag, Uhrzeit und Gebiet. Tippe auf den Namen für ein anderes Pokémon.</string>
 </resources>

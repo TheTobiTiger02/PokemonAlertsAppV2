@@ -518,7 +518,7 @@ internal fun QuestCard(alert: PokemonAlert) {
                         Text(
                             text = stringResource(R.string.alerts_ar),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

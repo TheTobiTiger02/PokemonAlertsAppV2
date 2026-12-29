@@ -258,7 +258,6 @@
     <string name="alerts_stat_product">Stat Product</string>
     <string name="alerts_stats">Stats</string>
     <string name="alerts_stats_moves_and_location">Stats, moves and location</string>
-    <string name="alerts_status">Status</string>
     <string name="alerts_stop_going">Stop going</string>
     <string name="alerts_sync_pending">Sync pending</string>
     <string name="alerts_tappable_species_and_loot">Tappable species and loot</string>
@@ -670,8 +669,6 @@
     <string name="events_upcoming">Upcoming</string>
     <string name="events_you_ll_be_reminded_x_min">You\'ll be reminded %1$s min before it starts</string>
     <string name="godex_choose_google_account">Choose Google account</string>
-    <string name="whats_new_dex_tracker_look">Dex Tracker collections now look and work like the web app: the overview with its totals, search, sorting, filters and groups, and cards whose stages you tap to tick a catch, an unassigned copy or a trade. Tap a card for its counters, spares and recent activity.</string>
-    <string name="whats_new_dex_tracker_badges">Dex Tracker collections can badge alerts too: open a collection\'s settings, pick its kind and switch on Badge alerts.</string>
     <string name="godex_signed_in">Signed in to goDex</string>
     <string name="godex_collections_title">Your goDex collections</string>
     <string name="godex_collections_hint">Tick the collections to add. Marks you make in the app are sent back to goDex.</string>
@@ -724,16 +721,9 @@
     <string name="history_alerts_by_hour">Alerts by hour</string>
     <string name="history_all_areas">All areas</string>
     <string name="history_busiest">Busiest</string>
-    <string name="history_by_area">By area</string>
-    <string name="history_by_day_of_week">By day of week</string>
-    <string name="history_by_hour_of_day">By hour of day</string>
-    <string name="history_e_g_dratini">e.g. Dratini</string>
     <string name="history_exported_the_first_x_alerts">Exported the first %1$s alerts</string>
     <string name="history_exported_x_alerts">Exported %1$s alerts</string>
-    <string name="history_history_covers_about_the_last_x">History covers about the last %1$s days</string>
-    <string name="history_look_back">Look back</string>
     <string name="history_matching_species_x">Matching species%1$s</string>
-    <string name="history_most_often_in_x_x_of">Most often in %1$s (%2$s of %3$s)</string>
     <string name="history_most_seen_species">Most seen species</string>
     <string name="history_most_seen_species_x">Most seen species%1$s</string>
     <string name="history_name_or_pok_dex">Name or Pokédex #</string>
@@ -741,7 +731,6 @@
     <string name="history_no_wild_pok_mon_were_first">No wild Pokémon were first seen in this hour.</string>
     <string name="history_nothing_matching_turned_up_in_the">Nothing matching turned up in the last %1$s.</string>
     <string name="history_outside_named_areas">Outside named areas</string>
-    <string name="history_per_day">Per day</string>
     <string name="history_pok_mon_first_seen">Pokémon first seen</string>
     <string name="history_previous_hour">Previous hour</string>
     <string name="history_search_species">Search species</string>
@@ -753,18 +742,15 @@
     <string name="history_tap_a_bar_to_see_that">Tap a bar to see that day.</string>
     <string name="history_today_so_far">Today so far</string>
     <string name="history_try_again">Try again</string>
-    <string name="history_type_a_species_or_pick_one">Type a species, or pick one seen today, to see its busiest hours and places.</string>
     <string name="history_updating">Updating…</string>
     <string name="history_usual">Usual</string>
     <string name="history_usual_day">Usual day</string>
-    <string name="history_when_and_where_a_pok_mon">When and where a Pokémon has turned up recently.</string>
     <string name="history_where_they_spawned">Where they spawned</string>
     <string name="history_whole_range">Whole range</string>
     <string name="history_wild_spawns">Wild spawns</string>
     <string name="history_x_00_x_active_spawnpoints">%1$s:00, %2$s active spawnpoints</string>
     <string name="history_x_00_x_alerts">%1$s:00, %2$s alerts</string>
     <string name="history_x_day_s_before_live_scanning">%1$s day(s) before live scanning are left out.</string>
-    <string name="history_x_of_them_were_100">%1$s of them were 100%%.</string>
     <string name="history_x_sightings_of_x_species_x">%1$s sightings of %2$s species%3$s</string>
     <string name="history_x_x_more">%1$s · +%2$s more</string>
     <string name="hunt_1_exact_quest">1 exact quest</string>
@@ -1162,4 +1148,37 @@
     <string name="widget_sorting_only_changes_the_order_never">Sorting only changes the order, never which alerts qualify.</string>
     <string name="widget_today_in_x">today, in %1$s</string>
     <string name="widget_widget_configuration">Widget configuration</string>
+    <string name="alerts_until_x">until %1$s</string>
+    <string name="alerts_x_away">%1$s away</string>
+    <string name="alerts_hundo_cp">CP at 100%%</string>
+    <string name="alerts_hundo_cp_boosted">boosted</string>
+    <string name="alerts_boosted_short">boosted</string>
+    <string name="history_pick_species">Pick a species</string>
+    <string name="history_pick_species_body">See when and where it turned up, from the alerts of the last %1$s.</string>
+    <string name="history_range_menu">Time range: %1$s</string>
+    <string name="history_best_full">Best odds: %1$s, and around %2$s in %3$s</string>
+    <string name="history_best_no_area">Best odds: %1$s, and around %2$s</string>
+    <string name="history_best_hour">Most often around %1$s in %2$s</string>
+    <string name="history_best_hour_only">Most often around %1$s</string>
+    <string name="history_best_area">Most often in %1$s</string>
+    <string name="history_no_pattern">No clear pattern yet</string>
+    <plurals name="history_every_x_days"><item quantity="one">about one a day</item><item quantity="other">about one every %1$d days</item></plurals>
+    <string name="history_about_one_a_day">about one a day</string>
+    <string name="history_about_x_a_day">about %1$s a day</string>
+    <string name="history_small_sample">That is a small sample, so treat it as a hint.</string>
+    <string name="history_rate_sentence">%1$s in %2$s, %3$s.</string>
+    <string name="history_capped">More were seen than the app can load, so this covers only the newest %1$s.</string>
+    <string name="history_hour">Hour</string>
+    <string name="history_weekday">Weekday</string>
+    <string name="history_area">Area</string>
+    <string name="history_kind">Kind</string>
+    <string name="history_last_seen">Last seen</string>
+    <string name="history_x_colon_x">%1$s: %2$d</string>
+    <string name="history_look_at_x">Look at %1$s</string>
+    <string-array name="history_weekdays_plural"><item>Mondays</item><item>Tuesdays</item><item>Wednesdays</item><item>Thursdays</item><item>Fridays</item><item>Saturdays</item><item>Sundays</item></string-array>
+    <plurals name="history_sightings_count"><item quantity="one">%1$d sighting</item><item quantity="other">%1$d sightings</item></plurals>
+    <plurals name="history_days_count"><item quantity="one">%1$d day</item><item quantity="other">%1$d days</item></plurals>
+    <string name="whats_new_detail_panel">Alert details open on a large map with one panel: name, time left, numbers and place, each once. The map follows the dark theme.</string>
+    <string name="whats_new_checklists_first">Checklists shows your lists first, with what is still missing. Accounts and new lists are below, or under Add.</string>
+    <string name="whats_new_insights_answer">Spawn insights answers in a sentence: the best weekday, hour and area for a species. Tap its name to look up another one.</string>
 </resources>

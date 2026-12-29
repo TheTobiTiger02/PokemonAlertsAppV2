@@ -584,6 +584,9 @@ fun AlertImage(
     modifier: Modifier = Modifier,
     rounded: Boolean = true,
     contentScale: ContentScale = ContentScale.Crop,
+    darkMap: Boolean = false,
+    // Off where the caller shows the credit itself.
+    drawMapAttribution: Boolean = true,
     onMapFallbackChanged: ((Boolean) -> Unit)? = null
 ) {
     AlertImageContent(
@@ -592,6 +595,8 @@ fun AlertImage(
         rounded = rounded,
         contentScale = contentScale,
         containEntireImage = false,
+        darkMap = darkMap,
+        drawMapAttribution = drawMapAttribution,
         onMapFallbackChanged = onMapFallbackChanged
     )
 }
@@ -617,6 +622,8 @@ internal fun AlertImageContent(
     rounded: Boolean,
     contentScale: ContentScale,
     containEntireImage: Boolean,
+    darkMap: Boolean = false,
+    drawMapAttribution: Boolean = true,
     onMapFallbackChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -710,7 +717,8 @@ internal fun AlertImageContent(
                     thumbnailUrl,
                     outputWidth,
                     outputHeight,
-                    containEntireImage
+                    containEntireImage,
+                    darkMap
                 ) {
                     mapLoadFinished = false
                     fallbackBitmap = withContext(Dispatchers.IO) {
@@ -720,7 +728,9 @@ internal fun AlertImageContent(
                             longitude = safeCoordinates.longitude,
                             thumbnailUrl = thumbnailUrl,
                             outputWidth = outputWidth,
-                            outputHeight = outputHeight
+                            outputHeight = outputHeight,
+                            drawAttribution = drawMapAttribution,
+                            dark = darkMap
                         )
                     }
                     mapLoadFinished = true

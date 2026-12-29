@@ -38,9 +38,8 @@ class InsightsOptionsComposeTest {
             PokemonAlertsV2Theme {
                 SpawnInsightsScreen(
                     state = SpawnInsightsUiState(tab = InsightsTab.SPAWNS, spawns = SpawnActivityUiState(activity = activity)),
-                    onQueryChange = {},
+                    onPick = {},
                     onRangeChange = {},
-                    onRun = {},
                     onSpawnDayChange = onDay
                 )
             }

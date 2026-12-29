@@ -32,11 +32,12 @@ import kotlinx.coroutines.launch
 import com.example.pokemonalertsv2.ui.components.keepScrollInSheet
 
 /** The release the notes below describe. Bump it together with the notes. */
-internal const val WHATS_NEW_RELEASE = "1.40.0"
+internal const val WHATS_NEW_RELEASE = "1.41.0"
 
 private val WHATS_NEW_POINTS = listOf(
-    R.string.whats_new_dex_tracker_look,
-    R.string.whats_new_dex_tracker_badges
+    R.string.whats_new_detail_panel,
+    R.string.whats_new_checklists_first,
+    R.string.whats_new_insights_answer
 )
 
 /**

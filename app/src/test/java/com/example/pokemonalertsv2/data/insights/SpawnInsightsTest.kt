@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.ZoneId
 
 class SpawnInsightsTest {
@@ -17,7 +18,7 @@ class SpawnInsightsTest {
         // 22:30Z on a summer day is 00:30 the next morning in Berlin.
         val insights = buildSpawnInsights(
             history(alert(createdAt = "2026-07-01T22:30:00Z")),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
 
         assertEquals(1, insights.byHour[0])
@@ -35,13 +36,13 @@ class SpawnInsightsTest {
                     endTime = "2026-07-01T16:30:00Z"
                 )
             ),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
         assertEquals(1, both.byHour[18])
 
         val onlyEnd = buildSpawnInsights(
             history(alert(createdAt = null, endTime = "2026-07-01T16:30:00Z")),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
         assertEquals(1, onlyEnd.byHour[18])
     }
@@ -54,27 +55,64 @@ class SpawnInsightsTest {
                 alert(createdAt = null, endTime = ""),
                 alert(createdAt = "not a date", endTime = "also not a date")
             ),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
 
         assertEquals(1, insights.totalSightings)
     }
 
     @Test
-    fun `days covered and the per-day average describe the window actually seen`() {
+    fun `the per-day average counts the days without a sighting too`() {
         val insights = buildSpawnInsights(
             history(
                 alert(createdAt = "2026-07-01T10:00:00Z"),
                 alert(createdAt = "2026-07-01T12:00:00Z"),
-                alert(createdAt = "2026-07-02T10:00:00Z"),
                 alert(createdAt = "2026-07-03T10:00:00Z")
             ),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
 
-        assertEquals(4, insights.totalSightings)
-        assertEquals(3, insights.daysCovered)
-        assertEquals(4f / 3f, insights.perDayAverage, 0.0001f)
+        assertEquals(30, insights.daysCovered)
+        assertEquals(0.1f, insights.perDayAverage, 0.0001f)
+    }
+
+    @Test
+    fun `a capped read averages over the days it really reached`() {
+        val insights = buildSpawnInsights(
+            InsightsHistory(
+                listOf(alert(createdAt = "2026-07-02T10:00:00Z"), alert(createdAt = "2026-07-01T10:00:00Z")),
+                hitCap = true
+            ),
+            windowDays = 90, zone = berlin, today = LocalDate.of(2026, 7, 4)
+        )
+
+        assertEquals(4, insights.daysCovered)
+        assertEquals(0.5f, insights.perDayAverage, 0.0001f)
+    }
+
+    @Test
+    fun `a peak needs enough sightings and no tie`() {
+        val threeAtTen = (1..3).map { alert(createdAt = "2026-07-0${it}T08:00:00Z", area = "Alsbach") }
+        val clear = buildSpawnInsights(InsightsHistory(threeAtTen), windowDays = 30, zone = berlin)
+        assertEquals(10, clear.peakHour)
+        assertEquals("Alsbach", clear.peakArea)
+        assertNull("one sighting each on three weekdays is no pattern", clear.peakWeekday)
+
+        val tied = threeAtTen + (1..3).map { alert(createdAt = "2026-07-0${it}T12:00:00Z") }
+        assertNull(buildSpawnInsights(InsightsHistory(tied), windowDays = 30, zone = berlin).peakHour)
+    }
+
+    @Test
+    fun `the newest sighting is kept, whatever order the rows came in`() {
+        val insights = buildSpawnInsights(
+            history(
+                alert(createdAt = "2026-07-01T10:00:00Z", area = "Alsbach"),
+                alert(createdAt = "2026-07-03T10:00:00Z", area = "Bickenbach"),
+                alert(createdAt = "2026-07-02T10:00:00Z", area = "Zwingenberg")
+            ),
+            windowDays = 30, zone = berlin
+        )
+        assertEquals("Bickenbach", insights.latest?.area)
     }
 
     @Test
@@ -87,7 +125,7 @@ class SpawnInsightsTest {
                 alert(createdAt = "2026-07-01T13:00:00Z", area = "Zwingenberg"),
                 alert(createdAt = "2026-07-01T14:00:00Z", area = "  ")
             ),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
 
         assertEquals(
@@ -102,7 +140,7 @@ class SpawnInsightsTest {
         // 2026-07-01 is a Wednesday.
         val insights = buildSpawnInsights(
             history(alert(createdAt = "2026-07-01T10:00:00Z")),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
 
         assertEquals(1, insights.byWeekday[2])
@@ -110,37 +148,38 @@ class SpawnInsightsTest {
     }
 
     @Test
-    fun `hundos are counted separately from the total`() {
+    fun `kinds are counted by type, without the plain ones`() {
         val insights = buildSpawnInsights(
             history(
-                alert(createdAt = "2026-07-01T10:00:00Z", perfect = true),
-                alert(createdAt = "2026-07-01T11:00:00Z")
+                alert(createdAt = "2026-07-01T10:00:00Z", type = listOf("Hundo", "PvP", "Spawn")),
+                alert(createdAt = "2026-07-01T11:00:00Z", type = listOf("PvP")),
+                alert(createdAt = "2026-07-01T12:00:00Z", type = listOf("Common"))
             ),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
 
-        assertEquals(2, insights.totalSightings)
-        assertEquals(1, insights.hundoCount)
+        assertEquals(3, insights.totalSightings)
+        assertEquals(listOf(KindCount("PvP", 2), KindCount("Hundo", 1)), insights.byKind)
     }
 
     @Test
     fun `a capped read says so, rather than presenting a partial count as complete`() {
         val capped = buildSpawnInsights(
             InsightsHistory(listOf(alert(createdAt = "2026-07-01T10:00:00Z")), hitCap = true),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
         assertTrue(capped.truncated)
 
         val complete = buildSpawnInsights(
             history(alert(createdAt = "2026-07-01T10:00:00Z")),
-            zone = berlin
+            windowDays = 30, zone = berlin
         )
         assertFalse(complete.truncated)
     }
 
     @Test
     fun `nothing observed reads as empty rather than as a busiest hour of midnight`() {
-        val insights = buildSpawnInsights(InsightsHistory(), zone = berlin)
+        val insights = buildSpawnInsights(InsightsHistory(), windowDays = 30, zone = berlin)
 
         assertTrue(insights.isEmpty)
         assertNull(insights.busiestHour)
@@ -156,15 +195,13 @@ class SpawnInsightsTest {
         createdAt: String?,
         endTime: String = "2026-07-01T10:30:00Z",
         area: String? = null,
-        perfect: Boolean = false
+        type: List<String>? = null
     ) = PokemonAlert(
         name = "Larvitar",
         pokemon = "Larvitar",
         createdAt = createdAt,
         endTime = endTime,
         area = area,
-        ivAttack = if (perfect) 15 else null,
-        ivDefense = if (perfect) 15 else null,
-        ivStamina = if (perfect) 15 else null
+        type = type
     )
 }

@@ -5,8 +5,6 @@
     <string name="checklists_source_godex">goDex</string>
     <string name="checklists_open">Open checklist</string>
     <string name="checklists_empty_title">No checklists yet</string>
-    <string name="checklists_empty_body">Connect your goDex collection to track what you still need here. Alerts for Pokémon you still need get a badge.</string>
-    <string name="checklists_connect_godex">Connect goDex</string>
     <string name="checklists_hint">Tap a Pokémon to mark it caught or needed. Long-press to select several.</string>
     <string name="checklists_marked_caught">%1$s marked caught</string>
     <string name="checklists_marked_needed">%1$s marked needed</string>
@@ -92,8 +90,6 @@
     <string name="checklists_remove_selected">Remove from this checklist</string>
     <string name="checklists_add_selected">Add %1$d</string>
     <string name="dextracker_title">Dex Tracker</string>
-    <string name="dextracker_connect_body">Show your Dex Tracker collections here and tick catches and trades as in the web app. Sign in with the Google account you use there.</string>
-    <string name="dextracker_connect">Connect Dex Tracker</string>
     <string name="dextracker_sign_out">Disconnect Dex Tracker</string>
     <string name="dextracker_saved">Saved</string>
     <string name="dextracker_loading">Loading…</string>
@@ -141,5 +137,22 @@
     <string name="dextracker_spares">Spares on other accounts</string>
     <string name="dextracker_trade_one">Trade 1 over</string>
     <string name="dextracker_recent">Recent activity</string>
-    <string name="dextracker_card_progress">Collected: %1$d/%2$d (%3$d%%)</string>
+    <string name="checklists_x_of_x">%1$d of %2$d</string>
+    <string name="checklists_complete">Complete</string>
+    <string name="checklists_x_to_go">%1$d to go</string>
+    <string name="checklists_x_to_go_trade">%1$d to go, %2$d by trade</string>
+    <plurals name="checklists_entries"><item quantity="one">%1$d entry</item><item quantity="other">%1$d entries</item></plurals>
+    <string name="checklists_all_complete">All lists are complete.</string>
+    <string name="checklists_one_complete">Your list is complete.</string>
+    <plurals name="checklists_some_complete"><item quantity="one">%1$d of %2$d list complete.</item><item quantity="other">%1$d of %2$d lists complete.</item></plurals>
+    <string name="checklists_sources">Where lists come from</string>
+    <string name="checklists_this_phone">This phone</string>
+    <string name="checklists_this_phone_body">Make your own list, no account needed.</string>
+    <string name="checklists_new_list">New list</string>
+    <string name="checklists_connect">Connect</string>
+    <string name="checklists_manage">Manage</string>
+    <plurals name="checklists_connected"><item quantity="one">Connected, %1$d list</item><item quantity="other">Connected, %1$d lists</item></plurals>
+    <string name="checklists_godex_off">Not connected. Badges alerts you still need.</string>
+    <string name="dextracker_off">Not connected. Use the Google account you have there.</string>
+    <string name="checklists_from_account">From your goDex account</string>
 </resources>
