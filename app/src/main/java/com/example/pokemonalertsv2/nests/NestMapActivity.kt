@@ -164,7 +164,8 @@ private fun mapContent(state: NestMapUiState): NestMapContent {
     val nests = if (species != null) species.nests else state.shown?.nests.orEmpty()
     val frame = when {
         selected != null -> selected.id to around(selected)
-        species != null -> "species ${species.species.pokemonId}" to middleOf(points)
+        species != null -> "species ${species.species.pokemonId}" to
+            (if (points.isEmpty()) emptyList() else middleOf(points) + nests.map { listOf(it.latitude, it.longitude) })
         else -> "nests ${state.shown?.rotation}" to nests.map { listOf(it.latitude, it.longitude) }
     }
     return NestMapContent(nests, selected?.id, browsing = species == null && selected == null, points, frame.first, frame.second)

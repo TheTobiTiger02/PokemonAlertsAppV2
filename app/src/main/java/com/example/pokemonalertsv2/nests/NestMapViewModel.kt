@@ -83,7 +83,10 @@ class NestMapViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openSpecies(species: NestSpecies) {
-        _uiState.update { it.copy(species = SpeciesPlaces(species), selected = null) }
+        // Until the first day after a change is counted, the newest nests known are the last ones.
+        val newest = _uiState.value.newest
+        val range = if (newest?.rotation == newest?.current) PlacesRange.ROTATION else PlacesRange.LAST_ROTATION
+        _uiState.update { it.copy(species = SpeciesPlaces(species, range), selected = null) }
         // The server keeps the days, so the first request only says where the rotation starts.
         loadPlaces(_uiState.value.newest?.rotation, null)
     }
@@ -96,7 +99,7 @@ class NestMapViewModel(application: Application) : AndroidViewModel(application)
     fun setRange(range: PlacesRange) {
         val open = _uiState.value.species ?: return
         val kept = open.places?.days?.map { it.day }.orEmpty()
-        val days = placesRangeDays(range, kept, _uiState.value.newest?.rotation) ?: return
+        val days = placesRangeDays(range, kept, _uiState.value.newest?.current) ?: return
         show(range, days)
     }
 
@@ -125,7 +128,7 @@ class NestMapViewModel(application: Application) : AndroidViewModel(application)
                 places to rotation?.let { nestsOf(it).nests }.orEmpty().filter { it.pokemonId == species.pokemonId }
             }, { error -> change { it.copy(loading = false, error = error) } }) { (places, nests) ->
                 change {
-                    val days = it.days ?: placesRangeDays(it.range, places.days.map { day -> day.day }, _uiState.value.newest?.rotation)
+                    val days = it.days ?: placesRangeDays(it.range, places.days.map { day -> day.day }, _uiState.value.newest?.current)
                     it.copy(loading = false, places = places, nests = nests, days = days)
                 }
             }

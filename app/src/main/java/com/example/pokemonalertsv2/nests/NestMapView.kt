@@ -183,7 +183,7 @@ internal class NestMapView(context: Context, private val scope: CoroutineScope, 
             runCatching {
                 val update = if (at.distinct().size < 2) CameraUpdateFactory.newLatLngZoom(at.first(), 15.0)
                 else CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(at).build(),
-                    (36 * density).toInt(), (84 * density).toInt(), (36 * density).toInt(), (36 * density).toInt())
+                    (36 * density).toInt(), (124 * density).toInt(), (36 * density).toInt(), (36 * density).toInt())
                 if (browsed == framed) map.moveCamera(update) else map.animateCamera(update, 500)
             }
         }

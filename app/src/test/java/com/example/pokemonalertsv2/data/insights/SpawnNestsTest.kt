@@ -21,6 +21,7 @@ class SpawnNestsTest {
     fun aRangeWithoutKeptDaysIsNotOffered() {
         // On the day nests change, nothing of the new rotation is finished yet.
         assertNull(placesRangeDays(PlacesRange.ROTATION, days, "2026-12-31"))
+        assertEquals("2026-12-17" to "2026-12-29", placesRangeDays(PlacesRange.LAST_ROTATION, days, "2026-12-31"))
         assertNull(placesRangeDays(PlacesRange.LAST_ROTATION, days.takeLast(5), "2026-12-17"))
         assertNull(placesRangeDays(PlacesRange.ROTATION, days, null))
         assertNull(placesRangeDays(PlacesRange.MONTH, emptyList(), "2026-12-17"))

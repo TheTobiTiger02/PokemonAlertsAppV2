@@ -83,7 +83,7 @@ internal fun NestPanel(state: NestMapUiState, model: NestMapViewModel) {
     val shown = state.shown
     when {
         state.selected != null -> NestDetails(state.selected, state.species == null, model)
-        state.species != null -> SpeciesPanel(state.species, state.newest?.rotation, model)
+        state.species != null -> SpeciesPanel(state.species, state.newest?.current, model)
         state.error != null -> LoadError(state.error, model::load)
         shown == null -> Loading()
         shown.rotation == null -> Note(stringResource(R.string.nests_none_yet_title), stringResource(R.string.nests_none_yet))
