@@ -102,7 +102,7 @@ internal fun AlertDetailScreen(
     // Defaulted so existing call sites and previews keep compiling untouched.
     raidCountersState: RaidCountersUiState = RaidCountersUiState(),
     raidCountersActions: RaidCountersActions = RaidCountersActions.Noop,
-    /** Land straight on counters, e.g. from the raid watch notification's Counters action. */
+    /** Land straight on counters, e.g. from the boss picker or the raid watch notification's Counters action. */
     startOnCounters: Boolean = false,
     /** The Pokémon of the list row this page was opened from, still on its way to the map. */
     pictureTravel: AlertPictureTravel? = null
@@ -140,7 +140,9 @@ internal fun AlertDetailScreen(
         if (startOnCounters) countersOpen = true
     }
     val openCounters = { countersOpen = true }
-    BackHandler(enabled = countersOpen) { countersOpen = false }
+    // A raid picked by hand has no place, so there is no detail view worth uncovering: Back leaves the page.
+    val countersOnly = startOnCounters && alert.latitude == null && alert.longitude == null
+    BackHandler(enabled = countersOpen && !countersOnly) { countersOpen = false }
 
     AnimatedContent(
         targetState = countersOpen,
@@ -151,7 +153,7 @@ internal fun AlertDetailScreen(
         RaidCountersScreen(
             state = raidCountersState,
             actions = raidCountersActions,
-            onBack = { countersOpen = false }
+            onBack = { if (countersOnly && onBack != null) onBack() else countersOpen = false }
         )
     } else {
         val panel: @Composable (Modifier) -> Unit = { panelModifier ->
