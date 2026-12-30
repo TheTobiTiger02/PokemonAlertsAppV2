@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.pokemonalertsv2.R
@@ -72,6 +73,18 @@ class Material3ComposeTest {
             .assertHasClickAction()
         composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.alerts_share_alert)).assertHasClickAction()
         composeRule.onNodeWithText("More").assertDoesNotExist()
+    }
+
+    @Test
+    fun anAlertWithoutAPlaceOffersNoWayThere() {
+        composeRule.setContent {
+            PokemonAlertsV2Theme { AlertDetailScreen(alert = sampleAlert().copy(latitude = null, longitude = null)) }
+        }
+
+        composeRule.onNodeWithTag("alert_detail_panel").assertExists()
+        composeRule.onNodeWithTag("alert_route_map").assertDoesNotExist()
+        composeRule.onNodeWithText("Navigate").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back").assertHasClickAction()
     }
 
     @Test

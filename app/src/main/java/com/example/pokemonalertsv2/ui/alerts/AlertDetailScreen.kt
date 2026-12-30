@@ -2,6 +2,7 @@
 
 package com.example.pokemonalertsv2.ui.alerts
 
+import androidx.compose.foundation.layout.statusBars
 import com.example.pokemonalertsv2.ui.theme.Dimens
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,14 +32,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -72,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.pokemonalertsv2.R
-import com.example.pokemonalertsv2.data.AffectedAlert
 import com.example.pokemonalertsv2.data.AlertPreferences
 import com.example.pokemonalertsv2.data.PokemonAlert
 import com.example.pokemonalertsv2.ui.counters.RaidCountersActions
@@ -123,6 +119,7 @@ internal fun AlertDetailScreen(
     val actionBarClearance = 84.dp +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val picture = rememberHeroPicture(alert, pictureTravel)
+    val walk = rememberAlertWalk(alert)
     var showSnoozeDialog by remember { mutableStateOf(false) }
     var showExpandedImage by remember(alert.uniqueId) { mutableStateOf(false) }
     var defaultSnoozeMinutes by remember { mutableStateOf(10) }
@@ -159,6 +156,7 @@ internal fun AlertDetailScreen(
         val panel: @Composable (Modifier) -> Unit = { panelModifier ->
             AlertDetailPanel(
                 alert = alert,
+                walk = walk,
                 goDexStatus = goDexStatus,
                 isGoing = isGoing,
                 raidCountersState = raidCountersState,
@@ -176,60 +174,80 @@ internal fun AlertDetailScreen(
                 onNavigateClick = { openMapForAlert(context, alert) }
             )
         }
-        val hero: @Composable (Modifier) -> Unit = { heroModifier ->
-            AlertDetailHero(alert = alert, picture = picture, onExpand = { showExpandedImage = true }, modifier = heroModifier)
+        val controls: @Composable (Modifier) -> Unit = { controlsModifier ->
+            AlertDetailControls(
+                alert = alert,
+                onBack = onBack,
+                onEnterPictureInPicture = onEnterPictureInPicture,
+                onSnooze = { showSnoozeDialog = true },
+                onShare = { scope.launch { AlertShareCard.share(context, alert) } },
+                modifier = controlsModifier
+            )
+        }
+        val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        // The map with the buttons floating over it, up to the top edge of the screen.
+        val hero: @Composable (Modifier, Dp) -> Unit = { heroModifier, coveredBelow ->
+            Box(heroModifier) {
+                AlertRouteMap(
+                    alert = alert,
+                    walk = walk,
+                    picture = picture,
+                    coveredAbove = statusBar + DETAIL_CONTROLS_GAP + DETAIL_CONTROLS_HEIGHT,
+                    coveredBelow = coveredBelow,
+                    onExpand = { showExpandedImage = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+                // Keeps the clock and icons readable over the streets.
+                Box(Modifier.fillMaxWidth().height(statusBar).background(MaterialTheme.colorScheme.background.copy(alpha = 0.78f)))
+                controls(Modifier)
+            }
         }
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
+            color = MaterialTheme.colorScheme.surface
         ) {
-            Column(Modifier.fillMaxSize()) {
-                AlertDetailTopBar(
-                    alert = alert,
-                    onBack = onBack,
-                    onEnterPictureInPicture = onEnterPictureInPicture,
-                    onSnooze = { showSnoozeDialog = true },
-                    onShare = { scope.launch { AlertShareCard.share(context, alert) } }
-                )
-                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                    // On a wide screen the map takes the left and the panel stands on the right.
-                    val splitPane = detailSplitPaneWidth(maxWidth)
-                    // The panel is as tall as its content, but always leaves the map a third.
-                    val panelMaxHeight = maxHeight * 0.66f
-                    // A raid started by hand has no place, so its picture stays small.
-                    val hasPlace = validAlertCoordinates(alert) != null
-                    if (splitPane != null) {
-                        Row(Modifier.fillMaxSize()) {
-                            hero(Modifier.weight(1f).fillMaxHeight())
-                            Column(Modifier.width(splitPane).fillMaxHeight()) {
-                                panel(Modifier.weight(1f))
-                                actionBar()
-                            }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // On a wide screen the map takes the left and the panel stands on the right.
+                val splitPane = detailSplitPaneWidth(maxWidth)
+                // The panel is as tall as its content, but always leaves the map a third.
+                val panelMaxHeight = maxHeight * 0.6f
+                when {
+                    // A weather summary or a raid started by hand: no map, no way there, nothing to navigate to.
+                    validAlertCoordinates(alert) == null -> Column(Modifier.fillMaxSize()) {
+                        controls(Modifier)
+                        if (!alert.thumbnailUrl.isNullOrBlank() || !alert.imageUrl.isNullOrBlank()) {
+                            AlertSprite(alert, 112.dp, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp))
                         }
-                    } else {
-                        Column(Modifier.fillMaxSize()) {
-                            hero((if (hasPlace) Modifier.weight(1f) else Modifier.height(200.dp)).fillMaxWidth())
-                            // Drawn over the map's lower edge, so the rounded corners sit on the map.
-                            Surface(
-                                shape = RoundedCornerShape(topStart = PANEL_CORNER, topEnd = PANEL_CORNER),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.overlapAbove(PANEL_CORNER)
-                                    .then(if (hasPlace) Modifier.heightIn(max = panelMaxHeight) else Modifier.weight(1f))
-                            ) {
-                                panel(Modifier)
-                            }
+                        panel(Modifier.weight(1f).navigationBarsPadding())
+                    }
+                    splitPane != null -> Row(Modifier.fillMaxSize()) {
+                        hero(Modifier.weight(1f).fillMaxHeight(), 0.dp)
+                        Column(Modifier.width(splitPane).fillMaxHeight().statusBarsPadding()) {
+                            panel(Modifier.weight(1f))
                             actionBar()
                         }
                     }
-                    SnackbarHost(
-                        hostState = snackbarHostState,
-                        modifier = Modifier
-                            .align(if (splitPane != null) Alignment.BottomEnd else Alignment.BottomCenter)
-                            .then(if (splitPane != null) Modifier.width(splitPane) else Modifier)
-                            .padding(start = 16.dp, end = 16.dp, bottom = actionBarClearance)
-                    )
+                    else -> Column(Modifier.fillMaxSize()) {
+                        hero(Modifier.weight(1f).fillMaxWidth(), PANEL_CORNER)
+                        // Drawn over the map's lower edge, so the rounded corners sit on the map.
+                        Surface(
+                            shape = RoundedCornerShape(topStart = PANEL_CORNER, topEnd = PANEL_CORNER),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.overlapAbove(PANEL_CORNER).heightIn(max = panelMaxHeight)
+                        ) {
+                            panel(Modifier)
+                        }
+                        actionBar()
+                    }
                 }
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(if (splitPane != null) Alignment.BottomEnd else Alignment.BottomCenter)
+                        .then(if (splitPane != null) Modifier.width(splitPane) else Modifier)
+                        .padding(start = 16.dp, end = 16.dp, bottom = actionBarClearance)
+                )
             }
             TravellingSprite(picture)
         }
@@ -261,151 +279,6 @@ internal fun AlertDetailScreen(
             )
         }
     }
-    }
-}
-
-@Composable
-internal fun InvalidationBanner(alert: PokemonAlert) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Filled.Warning, contentDescription = null)
-                Text(
-                    text = stringResource(R.string.alerts_invalidated_by_weather),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            alert.invalidatedAt?.takeIf { it.isNotBlank() }?.let { raw ->
-                DetailValueRow(
-                    label = stringResource(R.string.alerts_removed),
-                    value = TimeUtils.formatTimestamp(raw) ?: raw
-                )
-            }
-            alert.invalidationReason?.takeIf { it.isNotBlank() }?.let { reason ->
-                DetailValueRow(label = stringResource(R.string.alerts_reason), value = reason)
-            }
-            alert.invalidatedByAlertId?.let { alertId ->
-                DetailValueRow(label = stringResource(R.string.alerts_weather_alert), value = "#$alertId")
-            }
-        }
-    }
-}
-
-@Composable
-internal fun WeatherTransitionCard(alert: PokemonAlert) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.alerts_weather_change),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            weatherTransitionLabel(alert)?.let { transition ->
-                Text(
-                    text = transition,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            if (alert.affectedAlerts.isNotEmpty()) {
-                val suffix = if (alert.affectedAlerts.size == 1) {
-                    "active Pokémon alert was replaced"
-                } else {
-                    "active Pokémon alerts were replaced"
-                }
-                Text(
-                    text = "${alert.affectedAlerts.size} $suffix",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AffectedAlertDetailCard(alert: AffectedAlert) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = alert.name?.takeIf { it.isNotBlank() } ?: affectedAlertSummary(alert),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            alert.id?.let { DetailValueRow(stringResource(R.string.alerts_alert_id), "#$it") }
-            alert.pokemon?.takeIf { it.isNotBlank() }?.let {
-                DetailValueRow(stringResource(R.string.alerts_pok_mon), it)
-            }
-            alert.pokemonForm?.takeIf { it.isNotBlank() }?.let {
-                DetailValueRow(stringResource(R.string.alerts_form), it)
-            }
-            alert.cp?.let { DetailValueRow(stringResource(R.string.alerts_cp), it.toString()) }
-            alert.type
-                .orEmpty()
-                .mapNotNull { it.takeIf(String::isNotBlank) }
-                .takeIf { it.isNotEmpty() }
-                ?.let { DetailValueRow(stringResource(R.string.alerts_types), it.joinToString(", ")) }
-            alert.area?.takeIf { it.isNotBlank() }?.let {
-                DetailValueRow(stringResource(R.string.hunt_area), it)
-            }
-            alert.endTime?.takeIf { it.isNotBlank() }?.let { raw ->
-                DetailValueRow(stringResource(R.string.alerts_original_end_time), TimeUtils.formatTimestamp(raw) ?: raw)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun DetailValueRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.width(116.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 

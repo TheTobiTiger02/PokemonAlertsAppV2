@@ -1,5 +1,9 @@
 package com.example.pokemonalertsv2.ui.alerts
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
@@ -12,7 +16,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +60,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Longest side of the Pokémon on the detail map. */
-private val HERO_SPRITE = 80.dp
+private val HERO_SPRITE = 50.dp
+private const val PLACE_PATIENCE_MILLIS = 1_500L
 
 /**
  * A Pokémon on its way from a row of the alert list to its place on the detail map.
@@ -80,8 +84,8 @@ internal class AlertPictureTravel private constructor(
 
         fun leave(alert: PokemonAlert, picture: RowPicture) {
             pending = null
-            // An alert with its own picture, or without a place, has no map for the Pokémon to stand on.
-            if (!alert.imageUrl.isNullOrBlank() || validAlertCoordinates(alert) == null) return
+            // An alert without a place has no map for the Pokémon to stand on.
+            if (validAlertCoordinates(alert) == null) return
             val place = picture.place?.takeIf { it.isAttached } ?: return
             val drawn = picture.drawable?.toBitmap() ?: return
             val (sprite, crop) = trimmed(drawn) ?: return
@@ -130,11 +134,11 @@ internal fun rememberHeroPicture(alert: PokemonAlert, travel: AlertPictureTravel
     return picture
 }
 
-/** The Pokémon in the middle of the map, or a dot where its picture is missing. */
+/** The Pokémon in its pin on the map, or a dot where its picture is missing. */
 @Composable
-internal fun BoxScope.HeroSprite(picture: HeroPicture) {
+internal fun HeroSprite(picture: HeroPicture) {
     Box(
-        Modifier.align(Alignment.Center).size(HERO_SPRITE)
+        Modifier.size(HERO_SPRITE)
             .onGloballyPositioned { picture.place = Rect(it.positionInWindow(), it.size.toSize()) },
         contentAlignment = Alignment.Center
     ) {
@@ -158,6 +162,8 @@ internal fun TravellingSprite(picture: HeroPicture) {
     val progress = remember(travel) { Animatable(0f) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     LaunchedEffect(travel) {
+        // Its place is known once the map is framed; until then it stays where the list had it.
+        withTimeoutOrNull(PLACE_PATIENCE_MILLIS) { snapshotFlow { picture.place }.filterNotNull().first() }
         // The first frames build the page; starting after them keeps the start of the way visible.
         repeat(2) { withFrameNanos { } }
         progress.animateTo(1f, tween(AppMotion.Emphasized, easing = FastOutSlowInEasing))

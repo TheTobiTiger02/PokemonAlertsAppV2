@@ -295,10 +295,10 @@ class WalkingRouteRepository @VisibleForTesting internal constructor(
         // over DETOUR_FACTOR as the crow flies (~4.5 km). Farther alerts can never produce
         // a walking time worth acting on, so they keep the "~" straight-line estimate
         // instead of riding along in every batch and re-downloading every 75 m of movement.
-        private val MAX_ROUTED_STRAIGHT_LINE_METERS: Float =
+        internal val MAX_ROUTED_STRAIGHT_LINE_METERS: Float =
             60f * 60f * WalkingRouteUtils.AVERAGE_WALKING_SPEED_MPS / WalkingRouteUtils.DETOUR_FACTOR
 
-        private const val MAX_LOCATION_ACCURACY_METERS = 100f
+        internal const val MAX_LOCATION_ACCURACY_METERS = 100f
 
         // Alerts past this rank never get a real route and fall back to the
         // straight-line estimate, which the UI marks with a leading "~". At 50

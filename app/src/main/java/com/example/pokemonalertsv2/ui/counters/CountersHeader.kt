@@ -1,5 +1,6 @@
 package com.example.pokemonalertsv2.ui.counters
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.example.pokemonalertsv2.R
 import androidx.compose.ui.res.stringResource
 import com.example.pokemonalertsv2.ui.components.SegmentedChoice
@@ -13,10 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +36,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.ui.draw.clip
 import com.example.pokemonalertsv2.ui.components.rememberShimmerBrush
 import androidx.compose.material.icons.filled.Share
@@ -253,35 +251,35 @@ internal fun ShareCountersButton(state: RaidCountersUiState) {
 
 // ── Detail-screen teaser ─────────────────────────────────────────────────────
 
+/** One species of the row's line-up and how many of it to bring. */
+private data class TeaserPick(val id: String, val name: String, val count: Int)
+
 /**
- * The one-line entry point on the alert detail screen.
- *
- * Everything the counters feature shows now lives on [RaidCountersScreen]; the detail page
- * keeps only enough to say the feature is there and worth a tap — the boss's top few
- * counters. A failure is reported here rather than swallowed, because a row that silently
- * shows nothing is indistinguishable from a boss with no counters.
+ * The counters on the alert detail page: the line-up as pictures, and the way to [RaidCountersScreen],
+ * which has everything else. A failure is said here, because a row that silently shows nothing looks
+ * like a boss without counters. [trailing] is what the page itself knows about the raid.
  */
 @Composable
 fun RaidCountersTeaser(
     state: RaidCountersUiState,
     actions: RaidCountersActions,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {}
 ) {
     if (!state.visible) return
 
-    val names = remember(state.counters, state.personal, state.showingPersonal) {
-        if (state.showingPersonal) {
-            state.personal?.ranked.orEmpty().map { it.displayName }
-        } else {
-            state.counters.map { it.counter.displayName }
-        }
+    val picks = remember(state.counters, state.team, state.personal, state.showingPersonal) {
+        when {
+            !state.showingPersonal -> state.counters.map { TeaserPick(it.counter.pokemonId, it.counter.displayName, 1) }
+            state.team.isNotEmpty() -> state.team.map { TeaserPick(it.counter.pokemonId, it.counter.displayName, it.count) }
+            else -> state.personal?.ranked.orEmpty().map { TeaserPick(it.pokemonId, it.displayName, 1) }
+        }.distinctBy { it.id }.take(TEASER_PICKS)
     }
-    val failed = state.errorMessage != null && names.isEmpty()
+    val failed = state.errorMessage != null && picks.isEmpty()
+    val title = stringResource(if (state.showingPersonal && picks.isNotEmpty()) R.string.detail_best_team else R.string.counters_best_counters)
 
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .clickable(
@@ -290,71 +288,58 @@ fun RaidCountersTeaser(
                 onClickLabel = stringResource(R.string.counters_open_best_counters),
                 onClick = onOpen
             )
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            CounterSprite(
-                urls = listOfNotNull(state.bossThumbnailUrl) +
-                    state.spriteUrls[state.bossPokemonId].orEmpty(),
-                size = 36.dp,
-                type = state.pokemonTypes[state.bossPokemonId]?.firstOrNull()
-            ) {
-                Text(text = "🛡️", style = MaterialTheme.typography.titleMedium)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.counters_best_counters),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            when {
+                failed -> Text(
+                    text = state.errorMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                when {
-                    failed -> Text(
-                        text = state.errorMessage.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
 
-                    names.isEmpty() && state.isLoading -> TeaserSkeletonLine()
-
-                    names.isEmpty() -> Text(
-                        text = stringResource(R.string.counters_no_counters_available),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    else -> Text(
-                        text = buildString {
-                            append(names.take(TEASER_NAMES).joinToString(" · "))
-                            val rest = names.size - TEASER_NAMES
-                            if (rest > 0) append(" +").append(rest)
+                picks.isNotEmpty() -> Row(
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .clearAndSetSemantics {
+                            contentDescription = picks.joinToString(", ") { if (it.count > 1) "${it.count} ${it.name}" else it.name }
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    picks.forEach {
+                        CounterPicture(state.spriteUrls[it.id].orEmpty(), state.pokemonTypes[it.id]?.firstOrNull(), it.count, size = 40.dp)
+                    }
                 }
-            }
-            if (failed) {
-                TextButton(onClick = actions.onRetry) { Text(stringResource(R.string.events_retry)) }
-            } else {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+
+                // As tall as the pictures that replace it, so the panel does not jump.
+                state.isLoading || state.personalLoading -> Box(Modifier.height(46.dp), contentAlignment = Alignment.CenterStart) { TeaserSkeletonLine() }
+
+                else -> Text(
+                    text = stringResource(R.string.counters_no_counters_available),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        trailing()
+        if (failed) {
+            TextButton(onClick = actions.onRetry) { Text(stringResource(R.string.events_retry)) }
+        } else {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
 
-/** Two names read as a pair; three starts to look like the list it is replacing. */
-private const val TEASER_NAMES = 2
+private const val TEASER_PICKS = 4
 
 @Composable
 private fun TeaserSkeletonLine() {
