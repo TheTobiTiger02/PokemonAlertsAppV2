@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -116,6 +117,7 @@ internal fun CompactAlertCard(
     val details = remember(alert, distanceInfo) { compactDetailLine(alert, distanceInfo) }
     val questTask = remember(alert) { questAlertPresentation(alert)?.task }
     var menuOpen by remember { mutableStateOf(false) }
+    val picture = remember { RowPicture() }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -135,7 +137,10 @@ internal fun CompactAlertCard(
                     .fillMaxWidth()
                     .heightIn(min = 84.dp)
                     .combinedClickable(
-                        onClick = onShowDetails,
+                        onClick = {
+                            AlertPictureTravel.leave(alert, picture)
+                            onShowDetails()
+                        },
                         onLongClick = { menuOpen = true },
                         onLongClickLabel = stringResource(R.string.alerts_more_actions)
                     )
@@ -143,7 +148,7 @@ internal fun CompactAlertCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                CompactAlertSprite(alert = alert, accent = accent)
+                CompactAlertSprite(alert = alert, accent = accent, picture = picture)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -318,7 +323,7 @@ internal fun compactDetailLine(alert: PokemonAlert, distanceInfo: AlertDistanceI
 }.joinToString(" · ")
 
 @Composable
-private fun CompactAlertSprite(alert: PokemonAlert, accent: Color) {
+private fun CompactAlertSprite(alert: PokemonAlert, accent: Color, picture: RowPicture) {
     val context = LocalContext.current
     val url = alert.thumbnailUrl?.takeIf { it.isNotBlank() }
     Box(
@@ -338,8 +343,9 @@ private fun CompactAlertSprite(alert: PokemonAlert, accent: Color) {
                     ImageRequest.Builder(context).data(url).crossfade(false).build()
                 },
                 contentDescription = null,
+                onSuccess = { picture.drawable = it.result.drawable },
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(42.dp).onPlaced { picture.place = it },
                 placeholder = painterResource(R.drawable.ic_placeholder),
                 error = painterResource(R.drawable.ic_placeholder)
             )

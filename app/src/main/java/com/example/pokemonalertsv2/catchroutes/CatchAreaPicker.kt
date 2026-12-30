@@ -14,8 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.example.pokemonalertsv2.ui.components.FullScreenDialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
@@ -46,60 +45,58 @@ internal fun CatchAreaPicker(
     var naming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<SavedCatchArea?>(null) }
     var view by remember { mutableStateOf<CatchRouteMapView?>(null) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().systemBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.mainscaffoldkt_cancel)) }
-                    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onDone(if (corners.isArea()) corners else emptyList()) },
-                        enabled = corners.isEmpty() || corners.isArea(), modifier = Modifier.testTag("area_done")) { Text(stringResource(R.string.catchroutes_done)) }
-                }
-                // Controls sit under the title: a dialog's bottom edge can end up under the gesture bar.
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(selected = !drawing, onClick = { drawing = false }, label = { Text(stringResource(R.string.catchroutes_corners)) }, modifier = Modifier.testTag("area_mode_corners"))
-                    FilterChip(selected = drawing, onClick = { drawing = true }, label = { Text(stringResource(R.string.catchroutes_draw)) }, modifier = Modifier.testTag("area_mode_draw"))
-                    TextButton(onClick = { corners = history.removeAt(history.lastIndex) }, enabled = history.isNotEmpty()) { Text(stringResource(R.string.mainscaffoldkt_undo)) }
-                    TextButton(onClick = { change(emptyList()) }, enabled = corners.isNotEmpty()) { Text(stringResource(R.string.catchroutes_clear)) }
-                    Box {
-                        TextButton(onClick = { savedOpen = true }, modifier = Modifier.testTag("area_saved")) { Text(stringResource(R.string.catchroutes_saved_x, saved.size)) }
-                        DropdownMenu(expanded = savedOpen, onDismissRequest = { savedOpen = false }) {
-                            if (saved.isEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.catchroutes_no_saved_areas_yet)) }, onClick = { savedOpen = false }, enabled = false)
-                            saved.forEach { area ->
-                                DropdownMenuItem(text = { Text(area.name) }, onClick = {
-                                    savedOpen = false; drawing = false; change(area.corners); view?.fitArea(area.corners)
-                                }, trailingIcon = { TextButton(onClick = { savedOpen = false; deleting = area }) { Text(AppText.get(R.string.catchroutes_delete)) } })
-                            }
+    FullScreenDialog(onDismiss) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.mainscaffoldkt_cancel)) }
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onDone(if (corners.isArea()) corners else emptyList()) },
+                    enabled = corners.isEmpty() || corners.isArea(), modifier = Modifier.testTag("area_done")) { Text(stringResource(R.string.catchroutes_done)) }
+            }
+            // Controls sit under the title: a dialog's bottom edge can end up under the gesture bar.
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(selected = !drawing, onClick = { drawing = false }, label = { Text(stringResource(R.string.catchroutes_corners)) }, modifier = Modifier.testTag("area_mode_corners"))
+                FilterChip(selected = drawing, onClick = { drawing = true }, label = { Text(stringResource(R.string.catchroutes_draw)) }, modifier = Modifier.testTag("area_mode_draw"))
+                TextButton(onClick = { corners = history.removeAt(history.lastIndex) }, enabled = history.isNotEmpty()) { Text(stringResource(R.string.mainscaffoldkt_undo)) }
+                TextButton(onClick = { change(emptyList()) }, enabled = corners.isNotEmpty()) { Text(stringResource(R.string.catchroutes_clear)) }
+                Box {
+                    TextButton(onClick = { savedOpen = true }, modifier = Modifier.testTag("area_saved")) { Text(stringResource(R.string.catchroutes_saved_x, saved.size)) }
+                    DropdownMenu(expanded = savedOpen, onDismissRequest = { savedOpen = false }) {
+                        if (saved.isEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.catchroutes_no_saved_areas_yet)) }, onClick = { savedOpen = false }, enabled = false)
+                        saved.forEach { area ->
+                            DropdownMenuItem(text = { Text(area.name) }, onClick = {
+                                savedOpen = false; drawing = false; change(area.corners); view?.fitArea(area.corners)
+                            }, trailingIcon = { TextButton(onClick = { savedOpen = false; deleting = area }) { Text(AppText.get(R.string.catchroutes_delete)) } })
                         }
                     }
-                    TextButton(onClick = { naming = true }, enabled = corners.isArea(), modifier = Modifier.testTag("area_save")) { Text(stringResource(R.string.catchroutes_save)) }
                 }
-                Text(when {
-                    drawing -> stringResource(R.string.catchroutes_draw_the_outline_with_one_finger)
-                    corners.isEmpty() -> stringResource(R.string.catchroutes_tap_the_map_to_add_corners)
-                    corners.size < 3 -> "${corners.size} corner${if (corners.size == 1) "" else "s"} · add at least ${3 - corners.size} more"
-                    else -> stringResource(R.string.catchroutes_x_corners_drag_one_to_move, corners.size)
-                }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                Box(Modifier.fillMaxWidth().weight(1f)) {
-                    AndroidView(
-                        factory = { ctx ->
-                            CatchRouteMapView(ctx).also { map ->
-                                view = map
-                                map.update(CatchRouteSettings(start = center, area = if (initial.isArea()) initial else emptyList()), null, null)
-                                map.onReady = { if (initial.isArea()) map.fit() else map.centerOn(center) }
-                            }
-                        },
-                        update = { map ->
-                            map.onPick = { p -> if (!drawing) change(insertAreaCorner(corners, p)) }
-                            map.onAreaChanged = { edited -> change(edited); drawing = false }
-                            map.drawingArea = drawing
-                            map.editArea(corners)
-                        },
-                        onRelease = { it.destroy() },
-                        modifier = Modifier.fillMaxSize().testTag("area_map"),
-                    )
-                }
+                TextButton(onClick = { naming = true }, enabled = corners.isArea(), modifier = Modifier.testTag("area_save")) { Text(stringResource(R.string.catchroutes_save)) }
+            }
+            Text(when {
+                drawing -> stringResource(R.string.catchroutes_draw_the_outline_with_one_finger)
+                corners.isEmpty() -> stringResource(R.string.catchroutes_tap_the_map_to_add_corners)
+                corners.size < 3 -> "${corners.size} corner${if (corners.size == 1) "" else "s"} · add at least ${3 - corners.size} more"
+                else -> stringResource(R.string.catchroutes_x_corners_drag_one_to_move, corners.size)
+            }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                AndroidView(
+                    factory = { ctx ->
+                        CatchRouteMapView(ctx).also { map ->
+                            view = map
+                            map.update(CatchRouteSettings(start = center, area = if (initial.isArea()) initial else emptyList()), null, null)
+                            map.onReady = { if (initial.isArea()) map.fit() else map.centerOn(center) }
+                        }
+                    },
+                    update = { map ->
+                        map.onPick = { p -> if (!drawing) change(insertAreaCorner(corners, p)) }
+                        map.onAreaChanged = { edited -> change(edited); drawing = false }
+                        map.drawingArea = drawing
+                        map.editArea(corners)
+                    },
+                    onRelease = { it.destroy() },
+                    modifier = Modifier.fillMaxSize().testTag("area_map"),
+                )
             }
         }
     }

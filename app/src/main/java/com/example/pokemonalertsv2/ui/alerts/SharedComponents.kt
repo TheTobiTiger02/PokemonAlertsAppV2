@@ -2,6 +2,7 @@
 
 package com.example.pokemonalertsv2.ui.alerts
 
+import com.example.pokemonalertsv2.ui.motion.FadeBetween
 import com.example.pokemonalertsv2.util.AppText
 import com.example.pokemonalertsv2.util.PerfTrace
 import android.annotation.SuppressLint
@@ -584,6 +585,8 @@ fun AlertImage(
     darkMap: Boolean = false,
     // Off where the caller shows the credit itself.
     drawMapAttribution: Boolean = true,
+    // Off where the caller puts the Pokémon on the map itself.
+    drawMapPokemon: Boolean = true,
     onMapFallbackChanged: ((Boolean) -> Unit)? = null
 ) {
     AlertImageContent(
@@ -594,6 +597,7 @@ fun AlertImage(
         containEntireImage = false,
         darkMap = darkMap,
         drawMapAttribution = drawMapAttribution,
+        drawMapPokemon = drawMapPokemon,
         onMapFallbackChanged = onMapFallbackChanged
     )
 }
@@ -621,6 +625,7 @@ internal fun AlertImageContent(
     containEntireImage: Boolean,
     darkMap: Boolean = false,
     drawMapAttribution: Boolean = true,
+    drawMapPokemon: Boolean = true,
     onMapFallbackChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -723,9 +728,10 @@ internal fun AlertImageContent(
                             context = context,
                             latitude = safeCoordinates.latitude,
                             longitude = safeCoordinates.longitude,
-                            thumbnailUrl = thumbnailUrl,
+                            thumbnailUrl = thumbnailUrl.takeIf { drawMapPokemon },
                             outputWidth = outputWidth,
                             outputHeight = outputHeight,
+                            drawCenterMarker = drawMapPokemon,
                             drawAttribution = drawMapAttribution,
                             dark = darkMap
                         )
@@ -737,14 +743,14 @@ internal fun AlertImageContent(
                 LaunchedEffect(mapLoadFinished, bitmap) {
                     if (mapLoadFinished && bitmap == null) mapFailed = true
                 }
-                if (bitmap != null) {
+                FadeBetween(bitmap, view = { it == null }, modifier = Modifier.fillMaxSize()) { bitmap -> if (bitmap != null) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
                         contentDescription = stringResource(id = R.string.alert_image),
                         contentScale = contentScale,
                         modifier = Modifier.fillMaxSize()
                     )
-                } else {
+                } else if (drawMapPokemon) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Box(
                         modifier = Modifier
                             .size(if (rounded) 120.dp else 240.dp)
@@ -778,7 +784,7 @@ internal fun AlertImageContent(
                             tint = Color.Unspecified
                         )
                     }
-                }
+                } }
             }
         }
 

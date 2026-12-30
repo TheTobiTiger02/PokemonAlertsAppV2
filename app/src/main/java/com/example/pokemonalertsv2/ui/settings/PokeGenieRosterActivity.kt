@@ -1,5 +1,11 @@
 package com.example.pokemonalertsv2.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import com.example.pokemonalertsv2.ui.components.rememberShimmerBrush
+import com.example.pokemonalertsv2.ui.motion.FadeBetween
 import com.example.pokemonalertsv2.util.AppText
 import com.example.pokemonalertsv2.R
 import androidx.compose.ui.res.stringResource
@@ -109,7 +115,7 @@ class PokeGenieRosterActivity : ComponentActivity() {
                     topBar = {
                         Column {
                             TopAppBar(
-                                title = { Text(stringResource(R.string.settings_imported_pok_mon_x, total)) },
+                                title = { Text(total?.let { stringResource(R.string.settings_imported_pok_mon_x, it) } ?: stringResource(R.string.settings_imported_pokemon)) },
                                 navigationIcon = {
                                     IconButton(onClick = { finish() }) {
                                         Icon(
@@ -171,7 +177,10 @@ class PokeGenieRosterActivity : ComponentActivity() {
                         }
                     }
                 ) { innerPadding ->
-                    if (rows.isEmpty()) {
+                    FadeBetween(rows, view = { if (it == null) 0 else if (it.isEmpty()) 1 else 2 }, modifier = Modifier.fillMaxSize()) { rows ->
+                    if (rows == null) {
+                        RosterPlaceholder(Modifier.padding(innerPadding))
+                    } else if (rows.isEmpty()) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -210,6 +219,7 @@ class PokeGenieRosterActivity : ComponentActivity() {
                             }
                         }
                     }
+                    }
                 }
             }
         }
@@ -218,6 +228,22 @@ class PokeGenieRosterActivity : ComponentActivity() {
     companion object {
         fun createIntent(context: Context): Intent =
             Intent(context, PokeGenieRosterActivity::class.java)
+    }
+}
+
+/** The outline of the first rows, until the import is read. */
+@Composable
+private fun RosterPlaceholder(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    LazyVerticalGrid(
+        columns = AdaptiveCardColumns,
+        modifier = modifier.fillMaxSize(),
+        userScrollEnabled = false,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(8) { Box(Modifier.fillMaxWidth().height(92.dp).clip(MaterialTheme.shapes.medium).background(shimmer, alpha = 0.6f)) }
     }
 }
 
@@ -337,7 +363,8 @@ class PokeGenieRosterViewModel(application: Application) : AndroidViewModel(appl
     private val pokeGenie = PokeGenieRepository.getInstance(application)
     private val gameMaster = GameMasterRepository.getInstance(application)
 
-    private val roster = MutableStateFlow<List<RosterEntry>>(emptyList())
+    /** Null until the import has been read, which takes a moment for a few thousand rows. */
+    private val roster = MutableStateFlow<List<RosterEntry>?>(null)
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -357,19 +384,19 @@ class PokeGenieRosterViewModel(application: Application) : AndroidViewModel(appl
     private val _moveTypes = MutableStateFlow<Map<String, String>>(emptyMap())
     val moveTypes: StateFlow<Map<String, String>> = _moveTypes.asStateFlow()
 
-    val total: StateFlow<Int> = roster
-        .map { it.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val total: StateFlow<Int?> = roster
+        .map { it?.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val visible: StateFlow<List<RosterEntry>> =
+    val visible: StateFlow<List<RosterEntry>?> =
         combine(roster, _query, _sort, _hideUnranked) { rows, query, sort, hideUnranked ->
             val needle = query.trim().lowercase(Locale.ROOT)
-            rows.asSequence()
-                .filter { !hideUnranked || !it.belowRankingLevel }
-                .filter { needle.isEmpty() || it.haystack.contains(needle) }
-                .sortedWith(comparatorFor(sort))
-                .toList()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            rows?.asSequence()
+                ?.filter { !hideUnranked || !it.belowRankingLevel }
+                ?.filter { needle.isEmpty() || it.haystack.contains(needle) }
+                ?.sortedWith(comparatorFor(sort))
+                ?.toList()
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         viewModelScope.launch {

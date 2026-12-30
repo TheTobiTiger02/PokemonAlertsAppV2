@@ -65,6 +65,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.AnimatedContent
+import com.example.pokemonalertsv2.ui.motion.FadeBetween
+import com.example.pokemonalertsv2.ui.motion.appFadeThrough
 import coil.compose.AsyncImage
 import com.example.pokemonalertsv2.R
 import com.example.pokemonalertsv2.data.gametext.GameNames
@@ -96,15 +99,34 @@ fun RowScope.SpawnInsightsTitle(
     onRangeChange: (InsightsRange) -> Unit,
     suggestions: List<String>
 ) {
-    if (state.tab != InsightsTab.ALERTS || state.query.isBlank()) {
-        Text(
-            stringResource(R.string.alerts_spawn_insights),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
-        )
-        return
+    AnimatedContent(
+        targetState = state,
+        modifier = Modifier.weight(1f),
+        transitionSpec = { appFadeThrough() },
+        contentAlignment = Alignment.CenterStart,
+        contentKey = { it.tab == InsightsTab.ALERTS && it.query.isNotBlank() },
+        label = "insights_title"
+    ) { shown ->
+        if (shown.tab == InsightsTab.ALERTS && shown.query.isNotBlank()) {
+            SpeciesTitle(shown, onPick, onRangeChange, suggestions)
+        } else {
+            Text(
+                stringResource(R.string.alerts_spawn_insights),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
+}
+
+@Composable
+private fun SpeciesTitle(
+    state: SpawnInsightsUiState,
+    onPick: (String) -> Unit,
+    onRangeChange: (InsightsRange) -> Unit,
+    suggestions: List<String>
+) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     var picking by rememberSaveable { mutableStateOf(false) }
     Row(
         Modifier
@@ -115,8 +137,10 @@ fun RowScope.SpawnInsightsTitle(
             .testTag("insights_species"),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        state.insights?.latest?.thumbnailUrl?.takeIf { it.isNotBlank() }?.let {
-            AsyncImage(model = it, contentDescription = null, modifier = Modifier.size(40.dp))
+        // Its place is kept while the answer loads, so the name does not move aside for it.
+        val sprite = state.insights?.latest?.thumbnailUrl?.takeIf { it.isNotBlank() }
+        if (sprite != null || state.insights == null) {
+            AsyncImage(model = sprite, contentDescription = null, modifier = Modifier.size(40.dp))
             Spacer(Modifier.width(8.dp))
         }
         Text(
@@ -212,6 +236,16 @@ private fun PickerRow(text: String, onClick: () -> Unit) {
     }
 }
 
+private enum class InsightsView { PICKER, ERROR, LOADING, NOTHING, ANSWER }
+
+private fun insightsView(state: SpawnInsightsUiState): InsightsView = when {
+    state.query.isBlank() -> InsightsView.PICKER
+    state.errorMessage != null -> InsightsView.ERROR
+    state.insights == null -> InsightsView.LOADING
+    state.insights.isEmpty -> InsightsView.NOTHING
+    else -> InsightsView.ANSWER
+}
+
 /** One species' alert history, answered in a sentence and backed by the counts under it. */
 @Composable
 internal fun SpeciesInsights(
@@ -219,7 +253,7 @@ internal fun SpeciesInsights(
     onPick: (String) -> Unit,
     onRangeChange: (InsightsRange) -> Unit,
     suggestions: List<String>
-) {
+) = FadeBetween(state, view = ::insightsView, modifier = Modifier.fillMaxSize()) { state ->
     if (state.query.isBlank()) {
         Column(Modifier.fillMaxSize().readableWidth()) {
             Text(stringResource(R.string.history_pick_species), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp))
@@ -231,9 +265,7 @@ internal fun SpeciesInsights(
             )
             SpeciesPicker(state.knownSpecies, suggestions, onPick, Modifier.weight(1f))
         }
-        return
-    }
-    Column(
+    } else Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp).readableWidth()
     ) {
         val insights = state.insights

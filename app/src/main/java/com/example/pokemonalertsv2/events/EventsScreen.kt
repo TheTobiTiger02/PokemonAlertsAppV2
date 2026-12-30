@@ -2,7 +2,12 @@ package com.example.pokemonalertsv2.events
 
 import com.example.pokemonalertsv2.util.AppText
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import com.example.pokemonalertsv2.ui.components.rememberShimmerBrush
+import com.example.pokemonalertsv2.ui.motion.AppMotion
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
@@ -59,6 +64,8 @@ data class EventsUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val nowMillis: Long = System.currentTimeMillis(),
+    /** False until the first look at saved and online events has ended, when "no events" is not known yet. */
+    val ready: Boolean = true,
 )
 
 /** The tab as the app shows it: cached events at once, a refresh on open, reminders re-planned on change. */
@@ -71,13 +78,14 @@ fun EventsRoute(onOpenSettings: (() -> Unit)? = null) {
     val settings by preferences.settings.collectAsStateWithLifecycle(EventSettings())
     var events by remember { mutableStateOf<List<GameEvent>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
+    var refreshed by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     fun refresh() = scope.launch {
         loading = true; error = null
         try { events = repository.refresh() } catch (e: CancellationException) { throw e } catch (e: Exception) {
             error = if (events.isEmpty()) context.getString(R.string.events_events_could_not_be_loaded) else context.getString(R.string.events_could_not_refresh_showing_saved_events)
-        } finally { loading = false }
+        } finally { loading = false; refreshed = true }
     }
     LaunchedEffect(Unit) { events = repository.cached() }
     // The tab stays composed between visits, so "refresh on open" follows the lifecycle,
@@ -101,7 +109,7 @@ fun EventsRoute(onOpenSettings: (() -> Unit)? = null) {
         onOpenEventHandled = EventDeepLink::consume,
         loadPage = repository::page,
         rememberedPage = repository::remembered,
-        state = EventsUiState(events, settings, loading, error, now),
+        state = EventsUiState(events, settings, loading, error, now, ready = refreshed || events.isNotEmpty()),
         onRefresh = { refresh() },
         onOpenSettings = onOpenSettings,
         onToggleHidden = { type -> scope.launch { preferences.toggleHidden(type) } },
@@ -234,7 +242,8 @@ fun EventsContent(
                     }
                 }
             }
-            if (nowEvents.isEmpty() && upcomingDays.isEmpty() && !state.loading) item(span = StaggeredGridItemSpan.FullLine) {
+            if (!state.ready) items(3, key = { "placeholder-$it" }) { EventCardPlaceholder(Modifier.fadesInList(this)) }
+            else if (nowEvents.isEmpty() && upcomingDays.isEmpty() && !state.loading) item(span = StaggeredGridItemSpan.FullLine) {
                 Text(
                     when {
                         needle.isNotEmpty() -> stringResource(R.string.events_no_events_match_x, needle)
@@ -245,16 +254,18 @@ fun EventsContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            // Keyed by the view as well: an event two views share would otherwise move out of sight
+            // when the view changes, leaving an empty list, instead of fading out where it was.
             if (nowEvents.isNotEmpty()) {
                 item(span = StaggeredGridItemSpan.FullLine) { SectionTitle(stringResource(R.string.events_happening_now)) }
-                items(nowEvents, key = { "now-${it.id}" }) { event ->
-                    EventCard(event, state, onClick = { selected = event }, onToggleStar = onToggleStar)
+                items(nowEvents, key = { "$view-now-${it.id}" }) { event ->
+                    EventCard(event, state, onClick = { selected = event }, onToggleStar = onToggleStar, modifier = Modifier.fadesInList(this))
                 }
             }
             upcomingDays.forEach { (day, events) ->
                 item(key = "day-$day", span = StaggeredGridItemSpan.FullLine) { SectionTitle(dayLabel(day, state.nowMillis)) }
-                items(events, key = { it.id }) { event ->
-                    EventCard(event, state, onClick = { selected = event }, onToggleStar = onToggleStar)
+                items(events, key = { "$view-${it.id}" }) { event ->
+                    EventCard(event, state, onClick = { selected = event }, onToggleStar = onToggleStar, modifier = Modifier.fadesInList(this))
                 }
             }
             item(span = StaggeredGridItemSpan.FullLine) {
@@ -311,10 +322,29 @@ internal fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
 }
 
+/** Cards fade when a view, a filter or the first load brings or removes them. */
+private fun Modifier.fadesInList(scope: LazyStaggeredGridItemScope): Modifier = with(scope) {
+    animateItem(fadeInSpec = tween(AppMotion.Quick), placementSpec = null, fadeOutSpec = tween(AppMotion.Quick))
+}
+
+/** The outline of an [EventCard]: picture, two title lines and the time. */
 @Composable
-private fun EventCard(event: GameEvent, state: EventsUiState, onClick: () -> Unit, onToggleStar: (String) -> Unit) {
+private fun EventCardPlaceholder(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    ElevatedCard(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(110.dp).background(shimmer))
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0.3f to 12.dp, 0.7f to 16.dp, 0.5f to 12.dp).forEach { (width, height) ->
+                Box(Modifier.fillMaxWidth(width).height(height).clip(MaterialTheme.shapes.extraSmall).background(shimmer))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventCard(event: GameEvent, state: EventsUiState, onClick: () -> Unit, onToggleStar: (String) -> Unit, modifier: Modifier = Modifier) {
     val running = event.startMillis <= state.nowMillis
-    ElevatedCard(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).testTag("event_${event.id}")) {
+    ElevatedCard(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).testTag("event_${event.id}")) {
         Column {
             event.image?.let {
                 AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop,

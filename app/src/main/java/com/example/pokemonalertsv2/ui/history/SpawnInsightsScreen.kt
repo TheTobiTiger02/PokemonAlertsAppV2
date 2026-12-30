@@ -3,7 +3,10 @@ package com.example.pokemonalertsv2.ui.history
 import com.example.pokemonalertsv2.R
 import androidx.compose.ui.res.stringResource
 import com.example.pokemonalertsv2.ui.components.readableWidth
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.horizontalScroll
+import com.example.pokemonalertsv2.ui.motion.FadeBetween
+import com.example.pokemonalertsv2.ui.motion.appSharedAxisX
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
@@ -102,11 +105,15 @@ fun SpawnInsightsScreen(
                 )
             }
         }
-        when (state.tab) {
+        AnimatedContent(
+            targetState = state.tab,
+            transitionSpec = { appSharedAxisX(forward = targetState > initialState) },
+            label = "insights_tab"
+        ) { tab -> when (tab) {
             InsightsTab.ALERTS -> SpeciesInsights(state, onPick, onRangeChange, suggestions)
             InsightsTab.SPAWNS -> SpawnActivityTabsPane(state.spawns, onSpawnRangeChange, onSpawnAreaChange, onSpawnRetry, onSpawnSearchChange, onSpawnDayChange,
                 onSpawnOpenDay, onSpawnOpenHour)
-        }
+        } }
     }
 }
 
@@ -379,16 +386,22 @@ private fun SpawnActivityTabsPane(
                 ) { Text(label) }
             }
         }
-        SpawnLoading(state, onRetry)
-        state.activity?.let { activity ->
-            if (state.isLoading) Text(stringResource(R.string.history_updating), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (sub == 0) {
-                SpawnpointsSection(activity, showNotes = notes, detailDay = state.detailDay, onOpenDay = onOpenDay)
-                SpawnDayDetailSection(state, onOpenHour = onOpenHour, onRetry = { state.detailDay?.let(onOpenDay) })
-            } else {
-                WildSpawnsSection(activity, state, onDayChange, dayChips = false)
-                SpeciesSearch(state, onSearchChange)
-                SpeciesResults(activity, state)
+        FadeBetween(state to sub, view = { (state, sub) -> if (state.activity == null) null else sub }) { (state, sub) ->
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                val activity = state.activity
+                if (activity == null) {
+                    SpawnLoading(state, onRetry)
+                    return@Column
+                }
+                if (state.isLoading) Text(stringResource(R.string.history_updating), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (sub == 0) {
+                    SpawnpointsSection(activity, showNotes = notes, detailDay = state.detailDay, onOpenDay = onOpenDay)
+                    SpawnDayDetailSection(state, onOpenHour = onOpenHour, onRetry = { state.detailDay?.let(onOpenDay) })
+                } else {
+                    WildSpawnsSection(activity, state, onDayChange, dayChips = false)
+                    SpeciesSearch(state, onSearchChange)
+                    SpeciesResults(activity, state)
+                }
             }
         }
     }

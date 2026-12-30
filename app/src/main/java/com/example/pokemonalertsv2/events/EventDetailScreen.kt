@@ -26,8 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.example.pokemonalertsv2.ui.components.FullScreenDialog
 import coil.compose.AsyncImage
 import com.example.pokemonalertsv2.ui.theme.typeColor
 import kotlinx.coroutines.launch
@@ -63,69 +62,67 @@ fun EventDetailScreen(
     val expanded = remember(event.id) { mutableStateMapOf<String, Boolean>() }
     // Items before the first section: header, reminder row, chips, and the loading/feed fallback.
     val headerItems = 4
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize().testTag("event_detail")) {
-            Column(Modifier.fillMaxSize().systemBarsPadding()) {
-                Row(Modifier.readableWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss, modifier = Modifier.testTag("event_detail_close")) { Text(stringResource(R.string.catchroutes_close)) }
-                    Spacer(Modifier.weight(1f))
-                    event.link?.let { link ->
-                        TextButton(onClick = { onOpenLink(link) }, modifier = Modifier.testTag("event_open_link")) { Text(stringResource(R.string.events_open_on_leekduck)) }
+    FullScreenDialog(onDismiss, Modifier.testTag("event_detail")) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.readableWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDismiss, modifier = Modifier.testTag("event_detail_close")) { Text(stringResource(R.string.catchroutes_close)) }
+                Spacer(Modifier.weight(1f))
+                event.link?.let { link ->
+                    TextButton(onClick = { onOpenLink(link) }, modifier = Modifier.testTag("event_open_link")) { Text(stringResource(R.string.events_open_on_leekduck)) }
+                }
+            }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            val sidePadding = readableHorizontalPadding(maxWidth)
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = sidePadding, end = sidePadding, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item(key = "header") {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        event.image?.let {
+                            AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth().height(170.dp).clip(MaterialTheme.shapes.medium))
+                        }
+                        Text(event.heading ?: eventTypeName(event.eventType), style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary)
+                        Text(event.name, style = MaterialTheme.typography.headlineSmall)
+                        Text(timeRange(event), style = MaterialTheme.typography.bodyMedium)
+                        if (event.spawnRelevant) Text(stringResource(R.string.events_changes_wild_spawns), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary)
                     }
                 }
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                val sidePadding = readableHorizontalPadding(maxWidth)
-                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = sidePadding, end = sidePadding, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item(key = "header") {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            event.image?.let {
-                                AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxWidth().height(170.dp).clip(MaterialTheme.shapes.medium))
-                            }
-                            Text(event.heading ?: eventTypeName(event.eventType), style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary)
-                            Text(event.name, style = MaterialTheme.typography.headlineSmall)
-                            Text(timeRange(event), style = MaterialTheme.typography.bodyMedium)
-                            if (event.spawnRelevant) Text(stringResource(R.string.events_changes_wild_spawns), style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.tertiary)
-                        }
-                    }
-                    item(key = "reminder") {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val reminded = event.id in state.settings.starredIds || event.eventType in state.settings.reminderTypes
-                            // Reminders only fire before the start (eventsToRemind), so a running event gets none.
-                            Text(when {
-                                    !reminded -> stringResource(R.string.events_no_reminder)
-                                    event.startMillis <= System.currentTimeMillis() -> stringResource(R.string.events_already_started_so_no_reminder)
-                                    else -> stringResource(R.string.events_you_ll_be_reminded_x_min, state.settings.leadMinutes)
-                                },
-                                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            StarButton(event, state.settings, onToggleStar)
-                        }
-                    }
-                    item(key = "chips") {
-                        if (sections.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            itemsIndexed(sections, key = { index, section -> "$index-${section.key}" }) { index, section ->
-                                AssistChip(onClick = {
-                                    expanded[section.key] = true
-                                    scope.launch { listState.animateScrollToItem(headerItems + index) }
-                                }, label = { Text(section.title) }, modifier = Modifier.testTag("event_chip_${section.key}"))
-                            }
-                        }
-                    }
-                    item(key = "fallback") {
-                        when {
-                            loading && sections.isEmpty() -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                            sections.isEmpty() -> FeedDetails(event)
-                        }
-                    }
-                    itemsIndexed(sections, key = { index, section -> "section-$index-${section.key}" }) { _, section ->
-                        val open = expanded[section.key] ?: (section.key !in COLLAPSED_SECTIONS)
-                        SectionCard(section, open, onToggle = { expanded[section.key] = !open })
+                item(key = "reminder") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val reminded = event.id in state.settings.starredIds || event.eventType in state.settings.reminderTypes
+                        // Reminders only fire before the start (eventsToRemind), so a running event gets none.
+                        Text(when {
+                                !reminded -> stringResource(R.string.events_no_reminder)
+                                event.startMillis <= System.currentTimeMillis() -> stringResource(R.string.events_already_started_so_no_reminder)
+                                else -> stringResource(R.string.events_you_ll_be_reminded_x_min, state.settings.leadMinutes)
+                            },
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        StarButton(event, state.settings, onToggleStar)
                     }
                 }
+                item(key = "chips") {
+                    if (sections.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        itemsIndexed(sections, key = { index, section -> "$index-${section.key}" }) { index, section ->
+                            AssistChip(onClick = {
+                                expanded[section.key] = true
+                                scope.launch { listState.animateScrollToItem(headerItems + index) }
+                            }, label = { Text(section.title) }, modifier = Modifier.testTag("event_chip_${section.key}"))
+                        }
+                    }
                 }
+                item(key = "fallback") {
+                    when {
+                        loading && sections.isEmpty() -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        sections.isEmpty() -> FeedDetails(event)
+                    }
+                }
+                itemsIndexed(sections, key = { index, section -> "section-$index-${section.key}" }) { _, section ->
+                    val open = expanded[section.key] ?: (section.key !in COLLAPSED_SECTIONS)
+                    SectionCard(section, open, onToggle = { expanded[section.key] = !open })
+                }
+            }
             }
         }
     }

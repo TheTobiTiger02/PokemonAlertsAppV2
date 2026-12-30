@@ -7,8 +7,18 @@ import com.example.pokemonalertsv2.data.net.Http
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import org.maplibre.android.MapLibre
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.module.http.HttpRequestUtil
 import org.maplibre.android.offline.OfflineManager
+
+/** A map view for the [dark] or light tiles, plain in their colour until the first ones are drawn. */
+internal fun themedMapView(context: Context, dark: Boolean): MapView = MapView(
+    context,
+    MapLibreMapOptions.createFromAttributes(context).foregroundLoadColor(emptyMapColor(dark))
+)
+
+internal fun emptyMapColor(dark: Boolean): Int = if (dark) 0xFF20252E.toInt() else 0xFFE8EAED.toInt()
 
 /** Initializes the optional OpenStreetMap engine only when that map is requested. */
 internal object MapLibreInitializer {

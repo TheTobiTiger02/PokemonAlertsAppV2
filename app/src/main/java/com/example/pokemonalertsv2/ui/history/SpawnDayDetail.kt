@@ -1,5 +1,6 @@
 package com.example.pokemonalertsv2.ui.history
 
+import com.example.pokemonalertsv2.ui.motion.FadeBetween
 import com.example.pokemonalertsv2.util.AppText
 import com.example.pokemonalertsv2.R
 import androidx.compose.ui.res.stringResource
@@ -90,15 +91,16 @@ internal fun SpawnDayDetailSection(state: SpawnActivityUiState, onOpenHour: (Lon
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(longDay(day), style = MaterialTheme.typography.titleMedium)
             }
-            when {
-                spawns == null && state.isDayLoading -> Loading(150)
-                spawns == null && state.dayError != null -> Failed(state.dayError, onRetry)
-            }
-            if (spawns != null) {
+            FadeBetween(spawns, view = { it == null }) { spawns -> if (spawns == null) {
+                when {
+                    state.isDayLoading -> Loading(150)
+                    state.dayError != null -> Failed(state.dayError, onRetry)
+                }
+            } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     InlineStat(numbers.format(spawns.totals.active), "Active", Modifier.weight(1f))
                     InlineStat(numbers.format(spawns.totals.sightings), "Sightings", Modifier.weight(1f))
-                    InlineStat(detail.alerts?.let { numbers.format(it.total) } ?: "—", "Alerts", Modifier.weight(1f))
+                    InlineStat(detail?.alerts?.let { numbers.format(it.total) } ?: "—", "Alerts", Modifier.weight(1f))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     CardLabel(stringResource(R.string.history_active_spawnpoints_by_hour))
@@ -116,7 +118,7 @@ internal fun SpawnDayDetailSection(state: SpawnActivityUiState, onOpenHour: (Lon
                     )
                     ColumnKey(showUnusual = false)
                 }
-            }
+            } }
         }
 
         if (spawns != null && selected != null) {
@@ -186,10 +188,10 @@ private fun HourCard(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        when {
+        FadeBetween(hourDetail, view = { it == null }) { hourDetail -> when {
             hourDetail == null && state.isHourLoading -> Loading(120)
             hourDetail == null && state.hourError != null -> Failed(state.hourError) { onOpenHour(start) }
-            hourDetail != null -> {
+            hourDetail != null -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     CardLabel(stringResource(R.string.history_pok_mon_first_seen))
                     if (hourDetail.species.isEmpty()) {
@@ -207,7 +209,7 @@ private fun HourCard(
                     }
                 }
             }
-        }
+        } }
     }
 }
 

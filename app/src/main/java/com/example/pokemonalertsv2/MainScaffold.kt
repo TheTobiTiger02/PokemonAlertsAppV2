@@ -1,5 +1,7 @@
 package com.example.pokemonalertsv2
 
+import com.example.pokemonalertsv2.ui.motion.AppMotion
+import kotlinx.coroutines.delay
 import com.example.pokemonalertsv2.util.AppText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -437,9 +439,13 @@ internal fun MainScaffold(
                                 onSectionChange = changeSection,
                                 onInsightsBack = {
                                     if (toolsReturn) {
-                                        // Back to Tools, leaving the feed on Live for next time.
-                                        alertsSection = AlertsSection.LIVE
                                         returnToTools()
+                                        // Leaves the feed on Live for next time, once this tab
+                                        // has faded out and nobody sees it change.
+                                        scope.launch {
+                                            delay(2L * AppMotion.Quick)
+                                            if (selectedTab == TOOLS_TAB_INDEX) alertsSection = AlertsSection.LIVE
+                                        }
                                     } else {
                                         changeSection(AlertsSection.HISTORY)
                                     }

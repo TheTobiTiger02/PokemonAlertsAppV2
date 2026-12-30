@@ -155,4 +155,5 @@
     <string name="checklists_godex_off">Nicht verbunden. Markiert Alarme, die dir noch fehlen.</string>
     <string name="dextracker_off">Nicht verbunden. Nutze dein Google-Konto von dort.</string>
     <string name="checklists_from_account">Aus deinem goDex-Konto</string>
+    <string name="checklists_refreshing">goDex wird aktualisiert</string>
 </resources>

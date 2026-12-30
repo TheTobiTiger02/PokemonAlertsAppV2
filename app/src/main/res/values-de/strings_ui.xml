@@ -1268,4 +1268,6 @@
     <string name="widget_events_tab_upcoming">Demnächst</string>
     <string name="widget_events_tab_selected_cd">%1$s, ausgewählt</string>
     <string name="whats_new_events_widget">Das Events-Widget zeigt zuerst den nächsten Bonus und was jedes laufende Event bringt.</string>
+    <string name="settings_imported_pokemon">Importierte Pokémon</string>
+    <string name="whats_new_transitions">Bildschirme gehen weich ineinander über, statt zu blinken, und nichts meldet „leer“, bevor es geladen ist. Öffne einen Alarm, und das Pokémon wandert an seinen Platz auf der Karte.</string>
 </resources>

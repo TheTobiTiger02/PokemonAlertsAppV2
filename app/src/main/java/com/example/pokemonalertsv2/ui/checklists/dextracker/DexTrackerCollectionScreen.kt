@@ -108,7 +108,13 @@ private fun sectionOf(entry: DexTrackerEntry): Section {
  * main-account and spare counters, trades and its last events. Every change offers Undo.
  */
 @Composable
-internal fun DexTrackerCollectionScreen(collection: DexTrackerCollection, onBack: () -> Unit, onSettings: () -> Unit) {
+internal fun DexTrackerCollectionScreen(
+    collection: DexTrackerCollection,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    /** What the list of checklists already read, so the collection opens on its numbers. */
+    initialEntries: List<DexTrackerEntry>? = null
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -125,7 +131,7 @@ internal fun DexTrackerCollectionScreen(collection: DexTrackerCollection, onBack
     var loadError by remember { mutableStateOf<String?>(null) }
     val entries by remember(user, collection.id) {
         repository.entries(user, collection.id).catch { loadError = it.message }
-    }.collectAsStateWithLifecycle(initialValue = null)
+    }.collectAsStateWithLifecycle(initialValue = initialEntries)
     val accounts by remember(user) { repository.accounts(user).catch { } }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -190,13 +196,13 @@ internal fun DexTrackerCollectionScreen(collection: DexTrackerCollection, onBack
                 IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, stringResource(R.string.checklists_settings, collection.title)) }
             }
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item(key = "overview") {
+                if (entries != null) item(key = "overview") {
                     Overview(totals, all.size, filter.kind, palette) { kind ->
                         filterKind = kind.name
                         filterAccount = null
                     }
                 }
-                item(key = "toolbar") {
+                if (entries != null) item(key = "toolbar") {
                     Toolbar(
                         query = query, onQuery = { query = it },
                         sort = sort, onSort = { sortName = it.name },

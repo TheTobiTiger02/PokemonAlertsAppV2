@@ -155,4 +155,5 @@
     <string name="checklists_godex_off">Not connected. Badges alerts you still need.</string>
     <string name="dextracker_off">Not connected. Use the Google account you have there.</string>
     <string name="checklists_from_account">From your goDex account</string>
+    <string name="checklists_refreshing">Refreshing goDex</string>
 </resources>

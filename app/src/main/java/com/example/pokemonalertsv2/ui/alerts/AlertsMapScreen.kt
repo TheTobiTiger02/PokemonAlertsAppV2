@@ -136,6 +136,7 @@ import com.example.pokemonalertsv2.ui.motion.appExpandIn
 import com.example.pokemonalertsv2.ui.motion.appFadeIn
 import com.example.pokemonalertsv2.ui.motion.appFadeOut
 import com.example.pokemonalertsv2.ui.motion.appFadeThrough
+import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -1810,6 +1811,8 @@ internal fun AlertsMapScreenContent(
                 modifier = Modifier.fillMaxSize(),
                 cameraPositionState = cameraPositionState,
                 contentPadding = mapContentPadding,
+                // Shown where tiles are still missing; Google's own is light beige in both themes.
+                googleMapOptionsFactory = { GoogleMapOptions().backgroundColor(if (darkTheme) 0xFF10131F.toInt() else 0xFFF7F9FB.toInt()) },
                 onMapLoaded = {
                     googleMapLoaded = true
                     mapLoadFailed = false
@@ -2153,15 +2156,16 @@ internal fun AlertsMapScreenContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AnimatedContent(
-                            targetState = mapLoadState,
+                            // A map that is ready keeps saying "loading" while this fades away.
+                            targetState = mapLoadState == MapLoadState.ERROR,
                             transitionSpec = { appFadeThrough() },
                             label = "map_load_state"
-                        ) { state ->
+                        ) { failed ->
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                if (state == MapLoadState.LOADING) {
+                                if (!failed) {
                                     CircularProgressIndicator(modifier = Modifier.size(36.dp))
                                     Text(
                                         text = "Loading ${

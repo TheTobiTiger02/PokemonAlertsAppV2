@@ -1,5 +1,8 @@
 package com.example.pokemonalertsv2.ui.counters
 
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.LazyItemScope
+import com.example.pokemonalertsv2.ui.motion.AppMotion
 import com.example.pokemonalertsv2.util.AppText
 import com.example.pokemonalertsv2.R
 import androidx.compose.ui.res.stringResource
@@ -117,8 +120,9 @@ fun RaidCountersScreen(
             ) {
                 item(key = "boss") { BossSummary(state) }
                 item(key = "source") {
-                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SourceSelector(state, actions)
+                    Column(Modifier.padding(top = 12.dp).heightIn(min = 40.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Only once the saved choice is read, so it never opens on the other half.
+                        if (state.visible) SourceSelector(state, actions)
                     }
                 }
                 item(key = "setup") { SetupLine(state) { setupOpen = true } }
@@ -253,14 +257,14 @@ internal fun LazyListScope.countersBody(
 ) {
     val metric = state.options.sort.toCounterMetric()
     when (state.phase) {
-        CountersPhase.UNRESOLVED -> item(key = "unresolved") { UnresolvedState(state, actions) }
-        CountersPhase.LOADING -> item(key = "loading") { CounterSkeletonList(stringResource(R.string.counters_loading_counters)) }
-        CountersPhase.ERROR -> item(key = "error") { ErrorState(state, actions) }
-        CountersPhase.EMPTY -> item(key = "empty") { EmptyState(state) }
+        CountersPhase.UNRESOLVED -> fadingItem("unresolved") { UnresolvedState(state, actions) }
+        CountersPhase.LOADING -> fadingItem("loading") { CounterSkeletonList(stringResource(R.string.counters_loading_counters)) }
+        CountersPhase.ERROR -> fadingItem("error") { ErrorState(state, actions) }
+        CountersPhase.EMPTY -> fadingItem("empty") { EmptyState(state) }
         CountersPhase.PERSONAL -> personalItems(state, actions, metric)
         CountersPhase.GENERAL -> generalItems(state, metric)
     }
-    item(key = "footer") { CountersFooter(state) }
+    fadingItem("footer") { CountersFooter(state) }
 }
 
 /**
@@ -313,7 +317,8 @@ private fun BossSummary(state: RaidCountersUiState) {
         ?: state.selectedBossMoveset?.displayName
     val types = state.pokemonTypes[state.bossPokemonId].orEmpty().mapNotNull { typeLabel(it) }.joinToString(" / ")
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        // Three lines high from the start, so the facts that load do not push the list down.
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -381,12 +386,20 @@ internal fun ScreenNotices(
     }
 }
 
+/** Rows fade in over the skeleton they replace, and out when another list takes their place. */
+private fun Modifier.fadesInList(scope: LazyItemScope): Modifier = with(scope) {
+    animateItem(fadeInSpec = tween(AppMotion.Quick), placementSpec = null, fadeOutSpec = tween(AppMotion.Quick))
+}
+
+private fun LazyListScope.fadingItem(key: String, content: @Composable () -> Unit) =
+    item(key = key) { Box(Modifier.fadesInList(this)) { content() } }
+
 // ── List bodies ──────────────────────────────────────────────────────────────
 
 private fun LazyListScope.generalItems(state: RaidCountersUiState, metric: CounterMetric) {
     val all = if (state.ownedOnly) state.counters.filter { it.isOwned } else state.counters
     if (all.isEmpty()) {
-        item(key = "general_empty") {
+        fadingItem("general_empty") {
             Text(
                 text = if (state.ownedOnly) {
                     "None of your imported Pokémon appears in this ranking. " +
@@ -401,12 +414,12 @@ private fun LazyListScope.generalItems(state: RaidCountersUiState, metric: Count
         }
         return
     }
-    item(key = "general_header") { CounterListHeader(stringResource(R.string.counters_top_counters), metric) }
+    fadingItem("general_header") { CounterListHeader(stringResource(R.string.counters_top_counters), metric) }
     items(
         items = all,
         key = { entry -> "counter-${entry.counter.pokemonId}-${entry.counter.rank}" }
     ) { entry ->
-        GeneralRow(entry, state.spriteUrls, state.pokemonTypes, state.moveTypes, metric)
+        Box(Modifier.fadesInList(this)) { GeneralRow(entry, state.spriteUrls, state.pokemonTypes, state.moveTypes, metric) }
     }
 }
 
@@ -417,25 +430,25 @@ private fun LazyListScope.personalItems(
 ) {
     val personal = state.personal
     if (personal == null || personal.ranked.isEmpty()) {
-        item(key = "personal_placeholder") {
+        fadingItem("personal_placeholder") {
             Box(Modifier.padding(top = 16.dp)) { PersonalPlaceholder(state, actions) }
         }
         return
     }
     if (state.personalLoading || state.personalError != null) {
-        item(key = "personal_notices") { PersonalNotices(state) }
+        fadingItem("personal_notices") { PersonalNotices(state) }
     }
 
     val swapIn = megaWorthActivating(personal.ranked, state.activeMegaId).takeIf { state.team.isNotEmpty() }
     if (state.team.isNotEmpty()) {
-        item(key = "team_header") { CounterListHeader(stringResource(R.string.counters_your_team), metric) }
+        fadingItem("team_header") { CounterListHeader(stringResource(R.string.counters_your_team), metric) }
         itemsIndexed(state.team, key = { index, slot -> "team-$index-${slot.counter.pokemonId}" }) { _, slot ->
-            PersonalRow(CounterGroup(slot.counter, slot.copies), true, state.spriteUrls, state.pokemonTypes, state.moveTypes, metric)
+            Box(Modifier.fadesInList(this)) { PersonalRow(CounterGroup(slot.counter, slot.copies), true, state.spriteUrls, state.pokemonTypes, state.moveTypes, metric) }
         }
         // Pokébattler's own order needs no verdict; the on-device estimate says what it is worth.
-        if (!personal.serverBacked) item(key = "team_verdict") { TeamVerdict(personal) }
+        if (!personal.serverBacked) fadingItem("team_verdict") { TeamVerdict(personal) }
         swapIn?.let { mega ->
-            item(key = "swap_in_mega") {
+            fadingItem("swap_in_mega") {
                 SwapInMega(mega, state.spriteUrls, metric) { actions.onActiveMegaChanged(mega.pokemonId) }
             }
         }
@@ -443,12 +456,12 @@ private fun LazyListScope.personalItems(
 
     val rest = groupRemainingCounters(personal.ranked, state.team.flatMap { it.copies } + listOfNotNull(swapIn))
     if (rest.isNotEmpty()) {
-        item(key = "rest_header") { CounterListHeader(stringResource(R.string.counters_more_of_yours)) }
+        fadingItem("rest_header") { CounterListHeader(stringResource(R.string.counters_more_of_yours)) }
         itemsIndexed(rest, key = { index, group -> "rest-$index-${group.best.pokemonId}" }) { _, group ->
-            PersonalRow(group, false, state.spriteUrls, state.pokemonTypes, state.moveTypes, metric)
+            Box(Modifier.fadesInList(this)) { PersonalRow(group, false, state.spriteUrls, state.pokemonTypes, state.moveTypes, metric) }
         }
     }
-    item(key = "personal_notes") { PersonalListNotes(state, personal) }
+    fadingItem("personal_notes") { PersonalListNotes(state, personal) }
 }
 
 /** The empty, failed and not-yet-ranked personal states, which are all a single block. */

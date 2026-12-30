@@ -1,13 +1,16 @@
 package com.example.pokemonalertsv2.ui.motion
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -21,7 +24,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 
 /**
@@ -94,6 +99,34 @@ internal fun appFadeThrough(): ContentTransform =
             )
         )
     )
+
+/** One view over the other in place, for content that did not move: results over their spinner. */
+internal fun appCrossfade(): ContentTransform = ContentTransform(
+    targetContentEnter = fadeIn(tween(AppMotion.Quick)),
+    initialContentExit = fadeOut(tween(AppMotion.Quick)),
+    sizeTransform = SizeTransform(clip = false) { _, _ -> snap() }
+)
+
+/** No motion at all, for a change that happens while its screen is still out of sight. */
+internal fun appCut(): ContentTransform = EnterTransition.None togetherWith ExitTransition.None
+
+/**
+ * Fades between the views of a [state] that loads. States with the same [view] are the same view,
+ * so new numbers in it show at once and only spinner, result, error and so on fade over each other.
+ */
+@Composable
+internal fun <S> FadeBetween(
+    state: S,
+    view: (S) -> Any?,
+    modifier: Modifier = Modifier,
+    content: @Composable (S) -> Unit
+) = AnimatedContent(
+    targetState = state,
+    modifier = modifier,
+    transitionSpec = { appCrossfade() },
+    contentKey = view,
+    label = "fade_between"
+) { content(it) }
 
 internal fun appSharedAxisX(forward: Boolean): ContentTransform {
     val direction = if (forward) 1 else -1

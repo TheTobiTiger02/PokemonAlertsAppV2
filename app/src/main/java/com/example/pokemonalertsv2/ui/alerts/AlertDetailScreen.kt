@@ -94,7 +94,7 @@ import kotlinx.coroutines.withContext
 @SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AlertDetailScreen(
+internal fun AlertDetailScreen(
     alert: PokemonAlert,
     onBack: (() -> Unit)? = null,
     isInPictureInPicture: Boolean = false,
@@ -103,7 +103,9 @@ fun AlertDetailScreen(
     raidCountersState: RaidCountersUiState = RaidCountersUiState(),
     raidCountersActions: RaidCountersActions = RaidCountersActions.Noop,
     /** Land straight on counters, e.g. from the raid watch notification's Counters action. */
-    startOnCounters: Boolean = false
+    startOnCounters: Boolean = false,
+    /** The Pokémon of the list row this page was opened from, still on its way to the map. */
+    pictureTravel: AlertPictureTravel? = null
 ) {
     if (isInPictureInPicture) {
         AlertPictureInPictureContent(alert = alert)
@@ -120,6 +122,7 @@ fun AlertDetailScreen(
     val goDexStatus = rememberGoDexStatus(alert)
     val actionBarClearance = 84.dp +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val picture = rememberHeroPicture(alert, pictureTravel)
     var showSnoozeDialog by remember { mutableStateOf(false) }
     var showExpandedImage by remember(alert.uniqueId) { mutableStateOf(false) }
     var defaultSnoozeMinutes by remember { mutableStateOf(10) }
@@ -172,7 +175,7 @@ fun AlertDetailScreen(
             )
         }
         val hero: @Composable (Modifier) -> Unit = { heroModifier ->
-            AlertDetailHero(alert = alert, onExpand = { showExpandedImage = true }, modifier = heroModifier)
+            AlertDetailHero(alert = alert, picture = picture, onExpand = { showExpandedImage = true }, modifier = heroModifier)
         }
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -226,6 +229,7 @@ fun AlertDetailScreen(
                     )
                 }
             }
+            TravellingSprite(picture)
         }
 
         if (showSnoozeDialog) {
