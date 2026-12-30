@@ -1121,7 +1121,6 @@
     <string name="widget_approximate_location_now">Approximate location · now</string>
     <string name="widget_display_priority">Display priority</string>
     <string name="widget_events_widget">Events widget</string>
-    <string name="widget_in_x_days">in %1$s days</string>
     <string name="widget_location_now">Location · now</string>
     <string name="widget_location_unavailable">Location unavailable</string>
     <string name="widget_location_updated">Location updated</string>
@@ -1129,7 +1128,6 @@
     <string name="widget_save_widget">Save widget</string>
     <string name="widget_show_these_event_types">Show these event types</string>
     <string name="widget_sorting_only_changes_the_order_never">Sorting only changes the order, never which alerts qualify.</string>
-    <string name="widget_today_in_x">today, in %1$s</string>
     <string name="widget_widget_configuration">Widget configuration</string>
     <string name="alerts_until_x">until %1$s</string>
     <string name="alerts_x_away">%1$s away</string>
@@ -1259,4 +1257,16 @@
     <string name="nests_until">Nests change on %1$s. Counted from every wild spawn up to %2$s.</string>
     <string name="nests_times_usual">%1$s times its usual share</string>
     <string name="nests_chart">Spawns per day. Picked: %1$s, %2$s spawns</string>
+    <string name="widget_events_now_until">Now, until %1$s</string>
+    <string name="widget_events_until">Until %1$s</string>
+    <string name="widget_events_range">%1$s to %2$s</string>
+    <string name="widget_events_today">Today</string>
+    <string name="widget_events_tomorrow">Tomorrow</string>
+    <string name="widget_events_in_raids">In raids: %1$s</string>
+    <string name="widget_events_more">More bonuses: %1$d</string>
+    <string name="widget_events_tab_now">On now, %1$d</string>
+    <string name="widget_events_tab_now_empty">On now</string>
+    <string name="widget_events_tab_upcoming">Coming up</string>
+    <string name="widget_events_tab_selected_cd">%1$s, selected</string>
+    <string name="whats_new_events_widget">The events widget leads with the next bonus, and lists what each running event brings.</string>
 </resources>
