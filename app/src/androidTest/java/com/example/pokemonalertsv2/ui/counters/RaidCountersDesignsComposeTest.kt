@@ -6,13 +6,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.example.pokemonalertsv2.data.counters.CounterSourceId
 import com.example.pokemonalertsv2.data.counters.PokebattlerWeather
 import com.example.pokemonalertsv2.ui.theme.PokemonAlertsV2Theme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** Each redesign of the counters screen renders, and its controls reach RaidCountersActions. */
+/** The counters screen renders, and its controls reach RaidCountersActions. */
 class RaidCountersDesignsComposeTest {
     @get:Rule val compose = createComposeRule()
 
@@ -22,19 +23,26 @@ class RaidCountersDesignsComposeTest {
         onSourceChanged = { state.value = state.value.copy(source = it) }
     )
 
-    @Test fun chipRowEditsWeatherInPlace() {
-        compose.setContent {
-            PokemonAlertsV2Theme { RaidCountersChipRow(state.value, actions, onBack = {}) }
-        }
+    @Test fun changeOpensTheWholeSetup() {
+        show()
         compose.onNodeWithText("Mewtwo").assertIsDisplayed()
         // Said once, not twice.
         compose.onNodeWithTag("personal_source_hint").assertIsDisplayed()
-        compose.onNodeWithTag("quick_chip_weather").performClick()
+        compose.onNodeWithTag("counters_change").performClick()
         compose.onNodeWithTag("weather_tile_rainy").performClick()
         compose.runOnIdle { assertEquals(PokebattlerWeather.RAINY, state.value.options.weather) }
-        // The editor folds once a value is picked.
-        compose.onNodeWithTag("weather_tile_rainy").assertDoesNotExist()
     }
 
+    @Test fun oneTapSwitchesBetweenPokebattlerAndMyPokemon() {
+        state.value = state.value.copy(pokeGenieCount = 3)
+        show()
+        compose.onNodeWithText("My Pokémon").performClick()
+        compose.runOnIdle { assertEquals(CounterSourceId.POKE_GENIE, state.value.source) }
+        compose.onNodeWithText("Pokébattler").performClick()
+        compose.runOnIdle { assertEquals(CounterSourceId.ALL_POKEMON, state.value.source) }
+    }
 
+    private fun show() = compose.setContent {
+        PokemonAlertsV2Theme { RaidCountersScreen(state.value, actions, onBack = {}) }
+    }
 }

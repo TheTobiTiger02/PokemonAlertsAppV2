@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -245,7 +246,12 @@ internal fun AlertPrimaryButtons(
     goingEnabled: Boolean,
     onGoing: () -> Unit,
     onNavigate: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    minHeight: Dp = 48.dp,
+    shape: Shape = ButtonDefaults.shape,
+    navigateWeight: Float = 1f,
+    /** Off for an alert without a place, such as a raid started by hand. */
+    navigateEnabled: Boolean = true
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -256,7 +262,8 @@ internal fun AlertPrimaryButtons(
             enabled = goingEnabled || isGoing,
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 48.dp),
+                .heightIn(min = minHeight),
+            shape = shape,
             contentPadding = PaddingValues(horizontal = Spacing.md),
             colors = if (isGoing) {
                 ButtonDefaults.filledTonalButtonColors(
@@ -271,9 +278,11 @@ internal fun AlertPrimaryButtons(
         }
         Button(
             onClick = onNavigate,
+            enabled = navigateEnabled,
             modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp),
+                .weight(navigateWeight)
+                .heightIn(min = minHeight),
+            shape = shape,
             contentPadding = PaddingValues(horizontal = Spacing.md)
         ) {
             Icon(painterResource(R.drawable.ic_map), contentDescription = null, modifier = Modifier.size(18.dp))

@@ -70,6 +70,7 @@ import com.example.pokemonalertsv2.ui.alerts.MapPresentationMode
 import com.example.pokemonalertsv2.ui.alerts.PokemonAlertsRoute
 import com.example.pokemonalertsv2.ui.alerts.PokemonAlertsViewModel
 import com.example.pokemonalertsv2.ui.history.AlertHistoryViewModel
+import com.example.pokemonalertsv2.ui.history.SpawnInsightsTitle
 import com.example.pokemonalertsv2.ui.history.SpawnInsightsViewModel
 import com.example.pokemonalertsv2.ui.motion.appFadeThrough
 import com.example.pokemonalertsv2.ui.settings.SettingsScreen
@@ -418,12 +419,18 @@ internal fun MainScaffold(
                             val changeSection: (AlertsSection) -> Unit = { next ->
                                 // Insights starts from whatever the history list was showing.
                                 if (next == AlertsSection.INSIGHTS && alertsSection == AlertsSection.HISTORY) {
-                                    insightsViewModel.seed(
-                                        query = historyUiState.searchQuery,
-                                        type = historyUiState.selectedType
-                                    )
+                                    insightsViewModel.seed(historyUiState.searchQuery)
                                 }
                                 alertsSection = next
+                            }
+                            val insightsState by insightsViewModel.uiState.collectAsStateWithLifecycle()
+                            // The most common species in the live feed right now.
+                            val insightsSuggestions = remember(liveUiState.alerts) {
+                                liveUiState.alerts
+                                    .mapNotNull { it.pokemon?.trim()?.takeIf(String::isNotEmpty) }
+                                    .groupingBy { it }.eachCount()
+                                    .entries.sortedByDescending { it.value }
+                                    .take(8).map { it.key }
                             }
                             AlertsTab(
                                 section = alertsSection,
@@ -481,22 +488,20 @@ internal fun MainScaffold(
                                         onExportCsv = historyViewModel::exportCsv
                                     )
                                 },
+                                insightsTitle = {
+                                    SpawnInsightsTitle(
+                                        state = insightsState,
+                                        onPick = insightsViewModel::pick,
+                                        onRangeChange = insightsViewModel::setRange,
+                                        suggestions = insightsSuggestions
+                                    )
+                                },
                                 insights = {
-                                    val insightsState by insightsViewModel.uiState.collectAsStateWithLifecycle()
-                                    // The most common species in the live feed right now.
-                                    val suggestions = remember(liveUiState.alerts) {
-                                        liveUiState.alerts
-                                            .mapNotNull { it.pokemon?.trim()?.takeIf(String::isNotEmpty) }
-                                            .groupingBy { it }.eachCount()
-                                            .entries.sortedByDescending { it.value }
-                                            .take(8).map { it.key }
-                                    }
                                     com.example.pokemonalertsv2.ui.history.SpawnInsightsScreen(
                                         state = insightsState,
-                                        onQueryChange = insightsViewModel::setQuery,
+                                        onPick = insightsViewModel::pick,
                                         onRangeChange = insightsViewModel::setRange,
-                                        onRun = insightsViewModel::run,
-                                        suggestions = suggestions,
+                                        suggestions = insightsSuggestions,
                                         onTabChange = insightsViewModel::setTab,
                                         onSpawnRangeChange = insightsViewModel::setSpawnRange,
                                         onSpawnAreaChange = insightsViewModel::setSpawnArea,
@@ -514,7 +519,8 @@ internal fun MainScaffold(
                         }
                         CHECKLISTS_TAB_INDEX -> {
                             com.example.pokemonalertsv2.ui.checklists.ChecklistsRoute(
-                                onOpenGoDexSettings = { openSettings(SettingsDestination.GODEX, fromTools = true) }
+                                onOpenGoDexSettings = { openSettings(SettingsDestination.GODEX, fromTools = true) },
+                                onOpenSettings = { openSettings() }
                             )
                         }
                         TOOLS_TAB_INDEX -> {
@@ -543,9 +549,12 @@ internal fun MainScaffold(
                                         "roster" -> context.startActivity(
                                             Intent(context, com.example.pokemonalertsv2.ui.settings.PokeGenieRosterActivity::class.java)
                                         )
+                                        "nests" -> context.startActivity(
+                                            Intent(context, com.example.pokemonalertsv2.nests.NestMapActivity::class.java)
+                                        )
                                         "godex" -> openSettings(SettingsDestination.GODEX, fromTools = true)
                                         "insights" -> {
-                                            insightsViewModelProvider().seed(query = "", type = null)
+                                            insightsViewModelProvider().seed("")
                                             toolsReturn = true
                                             alertsSection = AlertsSection.INSIGHTS
                                             selectedTab = ALERTS_TAB_INDEX

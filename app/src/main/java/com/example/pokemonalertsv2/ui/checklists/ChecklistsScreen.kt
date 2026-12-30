@@ -1,38 +1,26 @@
 package com.example.pokemonalertsv2.ui.checklists
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,7 +73,7 @@ object ChecklistDeepLink {
 
 /** The Checklists tab: the user's checklists with their progress, and the editor for one. */
 @Composable
-internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit) {
+internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit, onOpenSettings: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val goDex = remember(context) { GoDexRepository.getInstance(context) }
@@ -96,7 +83,6 @@ internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit) {
     val allChecklists by checklistRepository.checklists.collectAsStateWithLifecycle(initialValue = emptyList())
     // Dex Tracker collections keep only their settings here and are listed in their own section.
     val others = allChecklists.filter { it.source != ChecklistEntity.SOURCE_DEXTRACKER }
-    val progress by checklistRepository.progress.collectAsStateWithLifecycle(initialValue = emptyMap())
     val requested by ChecklistDeepLink.pending.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -117,6 +103,7 @@ internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit) {
     val editingGoDex = openId == ChecklistDeepLink.GODEX && config.isConnected
     BackHandler(enabled = editingGoDex || openOther != null) { openId = null }
     BackHandler(enabled = dexTrackerOpen != null) { dexTrackerOpen = null }
+    val dexTracker = rememberDexTrackerSource { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
 
     fun run(action: suspend () -> String?) {
         if (busy) return
@@ -142,31 +129,51 @@ internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit) {
                 onBack = { dexTrackerOpen = null },
                 onSettings = { scope.launch { settingsFor = checklistRepository.dexTrackerSettings(dexTrackerOpen!!) } }
             )
-            editingGoDex -> GoDexHundoEditor(goDex, goDexEntries, config.collectionTitle, onBack = { openId = null })
-            openOther != null -> OtherChecklistEditor(checklistRepository, openOther, onBack = { openId = null })
-            else -> ChecklistList(
-                goDexConnected = config.isConnected,
-                goDexTitle = config.collectionTitle,
-                goDexCaught = goDexEntries.count { !it.needed },
-                goDexTotal = goDexEntries.size,
-                others = others,
-                progress = progress,
-                busy = busy,
-                onOpen = { openId = it },
-                onSettings = { settingsFor = it },
-                onAddGoDex = { adding = true },
-                onAccountCollections = if (config.sessionCookies.isNotBlank()) ({ accountCollections = true }) else null,
-                onNewChecklist = { creating = true },
-                onOpenGoDexSettings = onOpenGoDexSettings,
-                extra = {
-                    DexTrackerSection(
-                        onOpen = { dexTrackerOpen = it },
-                        onSettings = { collection -> scope.launch { settingsFor = checklistRepository.dexTrackerSettings(collection) } },
-                        badging = allChecklists.filter { it.source == ChecklistEntity.SOURCE_DEXTRACKER && it.useForAlerts }.mapTo(HashSet()) { it.id },
-                        onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+            editingGoDex -> GoDexHundoEditor(goDex, goDexEntries, config.collectionTitle, onSettings = onOpenGoDexSettings, onBack = { openId = null })
+            openOther != null -> OtherChecklistEditor(checklistRepository, openOther, onSettings = { settingsFor = openOther }, onBack = { openId = null })
+            else -> {
+                val badging = remember(allChecklists) { allChecklists.filter { it.useForAlerts }.mapTo(HashSet()) { it.id } }
+                val lists = buildList {
+                    if (config.isConnected) add(
+                        checklistSummary(
+                            id = ChecklistDeepLink.GODEX,
+                            title = config.collectionTitle.ifBlank { stringResource(R.string.settings_godex_collection) },
+                            source = stringResource(R.string.checklists_source_godex),
+                            entries = goDexEntries
+                        ) { openId = ChecklistDeepLink.GODEX }
                     )
+                    others.forEach { checklist ->
+                        val rows by key(checklist.id) {
+                            remember(checklist.id) { checklistRepository.entries(checklist.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
+                        }
+                        add(
+                            checklistSummary(
+                                id = checklist.id,
+                                title = checklist.title,
+                                source = stringResource(if (checklist.source == ChecklistEntity.SOURCE_LOCAL) R.string.checklists_source_local else R.string.checklists_source_godex) +
+                                    " · " + kindLabel(ChecklistKind.fromName(checklist.kind)),
+                                entries = remember(rows) { rows.map { it.asGoDexEntry() } },
+                                badges = checklist.id in badging
+                            ) { openId = checklist.id }
+                        )
+                    }
+                    dexTracker?.lists.orEmpty().forEach { list ->
+                        add(dexTrackerSummary(list, ChecklistRepository.dexTrackerChecklistId(list.collection.id) in badging) { dexTrackerOpen = list.collection })
+                    }
                 }
-            )
+                ChecklistList(
+                    lists = lists,
+                    goDexConnected = config.isConnected,
+                    goDexLists = lists.size - (dexTracker?.lists?.size ?: 0) - others.count { it.source == ChecklistEntity.SOURCE_LOCAL },
+                    dexTracker = dexTracker,
+                    busy = busy,
+                    onAddGoDex = { adding = true },
+                    onAccountCollections = if (config.sessionCookies.isNotBlank()) ({ accountCollections = true }) else null,
+                    onNewChecklist = { creating = true },
+                    onOpenGoDexSettings = onOpenGoDexSettings,
+                    onOpenSettings = onOpenSettings
+                )
+            }
         }
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
@@ -225,88 +232,6 @@ internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit) {
 }
 
 @Composable
-private fun ChecklistList(
-    goDexConnected: Boolean,
-    goDexTitle: String,
-    goDexCaught: Int,
-    goDexTotal: Int,
-    others: List<ChecklistEntity>,
-    progress: Map<String, Pair<Int, Int>>,
-    busy: Boolean,
-    onOpen: (String) -> Unit,
-    onSettings: (ChecklistEntity) -> Unit,
-    onAddGoDex: () -> Unit,
-    /** Signed in to goDex: lists the account's collections to add. */
-    onAccountCollections: (() -> Unit)?,
-    onNewChecklist: () -> Unit,
-    onOpenGoDexSettings: () -> Unit,
-    /** Other sources (Dex Tracker), under the app's own checklists. */
-    extra: @Composable () -> Unit = {}
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(stringResource(R.string.navigation_checklists), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        if (goDexConnected) {
-            ChecklistCard(
-                title = goDexTitle.ifBlank { stringResource(R.string.settings_godex_collection) },
-                subtitle = "${stringResource(R.string.checklists_source_godex)} · ${kindLabel(ChecklistKind.HUNDO)}",
-                caught = goDexCaught,
-                total = goDexTotal,
-                onOpen = { onOpen(ChecklistDeepLink.GODEX) },
-                onSettings = onOpenGoDexSettings
-            )
-        }
-        others.forEach { checklist ->
-            val (needed, total) = progress[checklist.id] ?: (0 to 0)
-            ChecklistCard(
-                title = checklist.title,
-                subtitle = "${stringResource(if (checklist.source == ChecklistEntity.SOURCE_LOCAL) R.string.checklists_source_local else R.string.checklists_source_godex)} · ${kindLabel(ChecklistKind.fromName(checklist.kind))}" +
-                    if (checklist.useForAlerts) " · ${stringResource(R.string.checklists_badges_alerts)}" else "",
-                caught = total - needed,
-                total = total,
-                onOpen = { onOpen(checklist.id) },
-                onSettings = { onSettings(checklist) }
-            )
-        }
-        if (!goDexConnected && others.isEmpty()) {
-            Card(shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
-                    Text(stringResource(R.string.checklists_empty_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.checklists_empty_body), style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = onOpenGoDexSettings) { Text(stringResource(R.string.checklists_connect_godex)) }
-                }
-            }
-        }
-        Button(onClick = onNewChecklist, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.checklists_new), modifier = Modifier.padding(start = 8.dp))
-        }
-        if (onAccountCollections != null) {
-            OutlinedButton(onClick = onAccountCollections, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.godex_collections_title), modifier = Modifier.padding(start = 8.dp))
-            }
-        }
-        OutlinedButton(onClick = onAddGoDex, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.checklists_add_godex), modifier = Modifier.padding(start = 8.dp))
-        }
-        extra()
-        if (!goDexConnected && others.isNotEmpty()) {
-            androidx.compose.material3.TextButton(onClick = onOpenGoDexSettings, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.checklists_connect_godex))
-            }
-        }
-    }
-}
-
-@Composable
 internal fun kindLabel(kind: ChecklistKind): String = stringResource(
     when (kind) {
         ChecklistKind.HUNDO -> R.string.checklists_kind_hundo
@@ -323,13 +248,13 @@ internal fun kindLabel(kind: ChecklistKind): String = stringResource(
 
 /** The GoDex Hundo collection: editable when signed in, marks go back to goDex. */
 @Composable
-private fun GoDexHundoEditor(goDex: GoDexRepository, entries: List<GoDexEntryEntity>, title: String, onBack: () -> Unit) {
+private fun GoDexHundoEditor(goDex: GoDexRepository, entries: List<GoDexEntryEntity>, title: String, onSettings: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val config by goDex.config.collectAsStateWithLifecycle()
     val pendingKeys by goDex.pendingEntryKeys.collectAsStateWithLifecycle()
     val sync by goDex.syncUiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { runCatching { goDex.refreshForPageEntry() } }
-    EditorFrame(title.ifBlank { stringResource(R.string.settings_godex_collection) }, entries, onBack) { families, types ->
+    EditorFrame(title.ifBlank { stringResource(R.string.settings_godex_collection) }, entries, onBack, onSettings = onSettings) { families, types ->
         GoDexChecklistEditor(
             entries = entries,
             pendingEntryKeys = pendingKeys,
@@ -353,7 +278,7 @@ private fun GoDexHundoEditor(goDex: GoDexRepository, entries: List<GoDexEntryEnt
  * removed here).
  */
 @Composable
-private fun OtherChecklistEditor(repository: ChecklistRepository, checklist: ChecklistEntity, onBack: () -> Unit) {
+private fun OtherChecklistEditor(repository: ChecklistRepository, checklist: ChecklistEntity, onSettings: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val rows by remember(checklist.id) { repository.entries(checklist.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -369,6 +294,7 @@ private fun OtherChecklistEditor(repository: ChecklistRepository, checklist: Che
         checklist.title,
         entries,
         onBack,
+        onSettings = onSettings,
         actions = {
             if (local) {
                 IconButton(onClick = { addingSpecies = true }) {
@@ -413,6 +339,7 @@ private fun EditorFrame(
     title: String,
     entries: List<GoDexEntryEntity>,
     onBack: () -> Unit,
+    onSettings: () -> Unit,
     actions: @Composable () -> Unit = {},
     content: @Composable (families: Map<Int, Int>, types: Map<Pair<Int, String?>, List<String>>) -> Unit
 ) {
@@ -440,36 +367,11 @@ private fun EditorFrame(
                 modifier = Modifier.weight(1f)
             )
             actions()
+            IconButton(onClick = onSettings) {
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.checklists_settings, title))
+            }
         }
         content(families, types)
     }
 }
 
-@Composable
-private fun ChecklistCard(title: String, subtitle: String, caught: Int, total: Int, onOpen: () -> Unit, onSettings: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.checklists_open), onClick = onOpen)
-    ) {
-        Row(Modifier.padding(start = 18.dp, top = 10.dp, end = 6.dp, bottom = 16.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "$subtitle · ${stringResource(R.string.settings_x_caught_out_of_x, caught, total)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                LinearProgressIndicator(
-                    progress = { if (total == 0) 0f else caught.toFloat() / total },
-                    modifier = Modifier.fillMaxWidth().height(6.dp)
-                )
-            }
-            IconButton(onClick = onSettings) {
-                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.checklists_settings, title))
-            }
-        }
-    }
-}

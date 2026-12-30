@@ -63,7 +63,6 @@ import com.example.pokemonalertsv2.data.alertPreferencesDataStore
 import com.example.pokemonalertsv2.ui.theme.AppThemeMode
 import com.example.pokemonalertsv2.ui.theme.PokemonAlertsV2Theme
 import kotlinx.coroutines.launch
-import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
 import androidx.compose.foundation.layout.size
@@ -212,11 +211,7 @@ internal fun HuntHistoryScreen(onBack: () -> Unit) {
     }
 
     opened?.let { summary ->
-        HuntSummarySheet(
-            summary,
-            doneLabel = stringResource(R.string.catchroutes_close),
-            title = DateFormat.getDateInstance(DateFormat.FULL).format(Date(summary.startedAtMillis))
-        ) { opened = null }
+        HuntSummarySheet(summary) { opened = null }
     }
 
     if (confirmClear) {

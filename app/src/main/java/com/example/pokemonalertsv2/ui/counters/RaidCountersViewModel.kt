@@ -147,11 +147,6 @@ data class RaidCountersUiState(
             weatherUnconfirmed ||
             (hasCounters && (isLoading || isStale || rateLimited))
 
-    val hasPersonalNotices: Boolean
-        get() = personalLoading ||
-            personalError != null ||
-            (personalProgress?.serverCandidates ?: 0) > 0 ||
-            personalProgress?.substitutedLevels?.isNotEmpty() == true
     val showingPersonal: Boolean get() = source != CounterSourceId.ALL_POKEMON
     val selectedBossMoveset: RaidBossMoveset? get() = bossMovesetSelection.toMovesetOrNull()
 }

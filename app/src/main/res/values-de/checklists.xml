@@ -5,8 +5,6 @@
     <string name="checklists_source_godex">goDex</string>
     <string name="checklists_open">Checkliste öffnen</string>
     <string name="checklists_empty_title">Noch keine Checklisten</string>
-    <string name="checklists_empty_body">Verbinde deine goDex-Sammlung, um hier zu sehen, was dir noch fehlt. Alarme für Pokémon, die dir fehlen, bekommen eine Markierung.</string>
-    <string name="checklists_connect_godex">goDex verbinden</string>
     <string name="checklists_hint">Tippe auf ein Pokémon, um es als gefangen oder benötigt zu markieren. Lange drücken, um mehrere auszuwählen.</string>
     <string name="checklists_marked_caught">%1$s als gefangen markiert</string>
     <string name="checklists_marked_needed">%1$s als benötigt markiert</string>
@@ -92,8 +90,6 @@
     <string name="checklists_remove_selected">Aus dieser Checkliste entfernen</string>
     <string name="checklists_add_selected">%1$d hinzufügen</string>
     <string name="dextracker_title">Dex Tracker</string>
-    <string name="dextracker_connect_body">Zeige deine Dex-Tracker-Sammlungen hier und hake Fänge und Tausche ab wie in der Web-App. Melde dich mit dem Google-Konto an, das du dort nutzt.</string>
-    <string name="dextracker_connect">Dex Tracker verbinden</string>
     <string name="dextracker_sign_out">Dex Tracker trennen</string>
     <string name="dextracker_saved">Gespeichert</string>
     <string name="dextracker_loading">Wird geladen…</string>
@@ -141,5 +137,22 @@
     <string name="dextracker_spares">Ersatz auf anderen Konten</string>
     <string name="dextracker_trade_one">1 rübertauschen</string>
     <string name="dextracker_recent">Letzte Aktivität</string>
-    <string name="dextracker_card_progress">Gesammelt: %1$d/%2$d (%3$d%%)</string>
+    <string name="checklists_x_of_x">%1$d von %2$d</string>
+    <string name="checklists_complete">Vollständig</string>
+    <string name="checklists_x_to_go">noch %1$d</string>
+    <string name="checklists_x_to_go_trade">noch %1$d, %2$d per Tausch</string>
+    <plurals name="checklists_entries"><item quantity="one">%1$d Eintrag</item><item quantity="other">%1$d Einträge</item></plurals>
+    <string name="checklists_all_complete">Alle Listen sind vollständig.</string>
+    <string name="checklists_one_complete">Deine Liste ist vollständig.</string>
+    <plurals name="checklists_some_complete"><item quantity="one">%1$d von %2$d Liste vollständig.</item><item quantity="other">%1$d von %2$d Listen vollständig.</item></plurals>
+    <string name="checklists_sources">Woher Listen kommen</string>
+    <string name="checklists_this_phone">Dieses Handy</string>
+    <string name="checklists_this_phone_body">Eigene Liste anlegen, ohne Konto.</string>
+    <string name="checklists_new_list">Neue Liste</string>
+    <string name="checklists_connect">Verbinden</string>
+    <string name="checklists_manage">Verwalten</string>
+    <plurals name="checklists_connected"><item quantity="one">Verbunden, %1$d Liste</item><item quantity="other">Verbunden, %1$d Listen</item></plurals>
+    <string name="checklists_godex_off">Nicht verbunden. Markiert Alarme, die dir noch fehlen.</string>
+    <string name="dextracker_off">Nicht verbunden. Nutze dein Google-Konto von dort.</string>
+    <string name="checklists_from_account">Aus deinem goDex-Konto</string>
 </resources>

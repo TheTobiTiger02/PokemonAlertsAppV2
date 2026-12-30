@@ -6,7 +6,12 @@ import androidx.compose.ui.res.stringResource
 import com.example.pokemonalertsv2.ui.theme.HeartRed
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import com.example.pokemonalertsv2.ui.counters.ExpandChevron
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,6 +57,8 @@ fun WatchDataPanel(
     stored: WatchStats?,
     onRead: suspend (WatchStats) -> Unit,
     modifier: Modifier = Modifier,
+    /** Starts as one row naming the watch, for a summary that already says the main numbers. */
+    folded: Boolean = false,
 ) {
     val context = LocalContext.current
     val reader = remember(context) { HealthDataReader(context.applicationContext) }
@@ -85,8 +92,11 @@ fun WatchDataPanel(
     }
 
     val current = stats
+    var open by rememberSaveable { mutableStateOf(!folded) }
     if (current != null && current.hasData) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (folded) WatchRow(current.deviceName ?: stringResource(R.string.hunt_your_watch), open) { open = !open }
+            if (!open) return@Column
             WatchStatsSection(current, Modifier.testTag("watch_stats"))
             if (connected == true && System.currentTimeMillis() - endMillis < HEALTH_READ_MAX_AGE_MILLIS) {
                 TextButton(onClick = { attempt++ }, enabled = !reading) { Text(if (reading) stringResource(R.string.health_checking) else stringResource(R.string.health_check_watch_data_again)) }
@@ -131,5 +141,23 @@ fun WatchDataPanel(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WatchRow(device: String, open: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(Icons.Filled.Favorite, contentDescription = null, tint = HeartRed, modifier = Modifier.size(18.dp))
+        Text(
+            stringResource(R.string.hunt_watch_details_from, device),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        ExpandChevron(open, Modifier.size(20.dp))
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -49,7 +50,6 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import com.example.pokemonalertsv2.ui.motion.appFadeThrough
 import com.example.pokemonalertsv2.util.TimeUtils
-import com.example.pokemonalertsv2.ui.theme.MetricTextStyle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -87,39 +87,13 @@ internal fun InlineRefreshStatus(state: RaidCountersUiState, actions: RaidCounte
     }
 }
 
-/**
- * Boss CP, tier HP and shiny availability.
- *
- * All three were already in state and none was ever rendered. Tier HP is a local
- * game-master read, so this line works offline.
- */
-@Composable
-internal fun BossFacts(state: RaidCountersUiState) {
-    val facts = buildList {
-        state.bossCp?.takeIf { it > 0 }?.let { add("CP $it") }
-        state.bossHp?.takeIf { it > 0 }?.let { add("$it HP") }
-        if (state.bossShiny) add("Shiny possible")
-    }
-    if (facts.isEmpty()) return
-    Text(
-        text = facts.joinToString(" · "),
-        style = MetricTextStyle,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
 @Composable
 internal fun SourceSelector(
     state: RaidCountersUiState,
-    actions: RaidCountersActions,
-    showHint: Boolean = true,
-    // Off where tabs already choose between Pokébattler and My Pokémon.
-    showTopLevel: Boolean = true
+    actions: RaidCountersActions
 ) {
     val hasPersonalSource = state.hasPersonalSource
-    if (showTopLevel) SpringSegmentedRow(
+    SpringSegmentedRow(
         selectedIndex = if (state.showingPersonal) 1 else 0,
         segmentCount = 2
     ) {
@@ -144,52 +118,55 @@ internal fun SourceSelector(
             }
         )
     }
-    if (!hasPersonalSource && showHint) {
+    if (!hasPersonalSource) {
         // The disabled segment looked like any unselected tab and gave no reason.
         Text(
             text = com.example.pokemonalertsv2.util.AppText.get(com.example.pokemonalertsv2.R.string.i18n_counters_personal_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp)
+            modifier = Modifier.testTag("personal_source_hint")
         )
     }
-    if (state.showingPersonal &&
-        state.pokeGenieCount > 0 && !state.pokebattlerUserId.isNullOrBlank()) {
-        SpringSegmentedRow(
-            selectedIndex = if (state.source == CounterSourceId.POKEBATTLER_POKEBOX) 1 else 0,
-            segmentCount = 2,
-            modifier = Modifier.padding(top = if (showTopLevel) 6.dp else 0.dp)
-        ) {
-            SegmentedChoice(
-                label = stringResource(R.string.counters_pok_genie_csv),
-                selected = state.source == CounterSourceId.POKE_GENIE,
-                modifier = Modifier.weight(1f),
-                transparent = true,
-                onClick = { actions.onSourceChanged(CounterSourceId.POKE_GENIE) }
-            )
-            SegmentedChoice(
-                // The account label is usually an email address, which wraps the chip onto
-                // a second line and doubles the height of the selector. The local part
-                // identifies the account well enough.
-                label = state.pokebattlerAccountName
-                    ?.substringBefore('@')
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { "Pokébox · $it" }
-                    ?: "My Pokébox",
-                selected = state.source == CounterSourceId.POKEBATTLER_POKEBOX,
-                modifier = Modifier.weight(1f),
-                transparent = true,
-                onClick = { actions.onSourceChanged(CounterSourceId.POKEBATTLER_POKEBOX) }
-            )
-        }
+}
+
+/** Which roster My Pokémon ranks, for a trainer who has both. */
+@Composable
+internal fun RosterSelector(state: RaidCountersUiState, actions: RaidCountersActions, modifier: Modifier = Modifier) {
+    SpringSegmentedRow(
+        selectedIndex = if (state.source == CounterSourceId.POKEBATTLER_POKEBOX) 1 else 0,
+        segmentCount = 2,
+        modifier = modifier
+    ) {
+        SegmentedChoice(
+            label = stringResource(R.string.counters_pok_genie_csv),
+            selected = state.source == CounterSourceId.POKE_GENIE,
+            modifier = Modifier.weight(1f),
+            transparent = true,
+            onClick = { actions.onSourceChanged(CounterSourceId.POKE_GENIE) }
+        )
+        SegmentedChoice(
+            // The account label is usually an email address, which wraps the chip onto
+            // a second line and doubles the height of the selector. The local part
+            // identifies the account well enough.
+            label = state.pokebattlerAccountName
+                ?.substringBefore('@')
+                ?.takeIf { it.isNotBlank() }
+                ?.let { "Pokébox · $it" }
+                ?: "My Pokébox",
+            selected = state.source == CounterSourceId.POKEBATTLER_POKEBOX,
+            modifier = Modifier.weight(1f),
+            transparent = true,
+            onClick = { actions.onSourceChanged(CounterSourceId.POKEBATTLER_POKEBOX) }
+        )
     }
 }
+
+internal val RaidCountersUiState.hasBothRosters: Boolean
+    get() = pokeGenieCount > 0 && !pokebattlerUserId.isNullOrBlank()
 
 /** Whether the user has any roster to rank: a Poké Genie import or a linked Pokébox. */
 internal val RaidCountersUiState.hasPersonalSource: Boolean
     get() = pokeGenieCount > 0 || !pokebattlerUserId.isNullOrBlank()
-
-// ── Quick controls ───────────────────────────────────────────────────────────
 
 // ── Footer ───────────────────────────────────────────────────────────────────
 

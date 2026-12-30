@@ -46,11 +46,11 @@ class HuntHistoryRedesignTest {
                 val angle = i / 40.0 * 2 * Math.PI
                 repository.recordFix(49.7600 + 0.0012 * Math.sin(angle), 8.6100 + 0.0018 * Math.cos(angle), 5f)
             }
-            repository.recordCatch(HuntCatch("a", "Dratini", null, start + 10 * 60_000L, pokedexId = 147, shiny = true, iv = 87, cp = 512,
+            repository.recordCatch(HuntCatch("a", "Dratini", sprite(147), start + 10 * 60_000L, pokedexId = 147, shiny = true, iv = 87, cp = 512,
                 latitude = 49.7612, longitude = 8.6100))
-            repository.recordCatch(HuntCatch("b", "Larvitar", null, start + 25 * 60_000L, pokedexId = 246, iv = 100, cp = 701,
+            repository.recordCatch(HuntCatch("b", "Larvitar", sprite(246), start + 25 * 60_000L, pokedexId = 246, iv = 100, cp = 701,
                 latitude = 49.7600, longitude = 8.6118))
-            repository.recordCatch(HuntCatch("c", "Gible", null, start + 40 * 60_000L, pokedexId = 443, iv = 76, cp = 455))
+            repository.recordCatch(HuntCatch("c", "Gible", sprite(443), start + 40 * 60_000L, pokedexId = 443, iv = 76, cp = 455))
             repository.finish(nowMillis = start + 45 * 60_000L)?.also { finished ->
                 // What Health Connect would hand back for the walk.
                 val watch = WatchStats.fromSamples(
@@ -75,12 +75,15 @@ class HuntHistoryRedesignTest {
             composeRule.onAllNodesWithTag("hunt_history_row").onFirst().performClick()
             composeRule.waitUntil(10_000) { composeRule.onAllNodesWithTag("hunt_summary").fetchSemanticsNodes().isNotEmpty() }
             composeRule.onNodeWithTag("hunt_summary_map").assertIsDisplayed()
-            composeRule.onNodeWithText("Best IV").assertIsDisplayed()
+            composeRule.onNodeWithText("3 caught in 45 min").assertIsDisplayed()
+            composeRule.onNodeWithText("Shiny, 87% IV, CP 512").assertIsDisplayed()
             // Give the map a moment to draw before the picture; tiles may be missing offline.
             Thread.sleep(3_000)
             screenshot("hunt_summary")
         }
     }
+
+    private fun sprite(id: Int) = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/$id.png"
 
     /** Saves what is on screen to the app's files, for pulling with adb when checking by eye. */
     private fun screenshot(name: String) {

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -51,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -292,36 +289,6 @@ internal fun IvBar(label: String, value: Int, maxValue: Int) {
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
-internal fun WeatherAndGenderCard(alert: PokemonAlert) {
-    val accent = Color(resolveAlertVisualStyle(alert).category.accentArgb)
-    val weather = currentWeatherDisplay(alert)
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        weather?.let {
-            AlertPill(
-                // Unconfirmed weather is still used as reported; it is only labelled.
-                text = if (it.confirmed) it.labelWithGlyph else "${it.labelWithGlyph} · $UNCONFIRMED_WEATHER_NOTE"
-            )
-        }
-        if (alert.isWeatherBoosted == true) {
-            AlertPill(
-                text = stringResource(R.string.alerts_weather_boosted),
-                icon = Icons.Filled.Star,
-                containerColor = accent.copy(alpha = 0.16f),
-                contentColor = accent
-            )
-        }
-        alert.gender?.takeIf { it.isNotBlank() }?.let { gender ->
-            AlertPill(text = gender.replaceFirstChar { it.uppercase() })
-        }
-    }
-}
-
-@Composable
 internal fun MovesCard(moves: PokemonMoves) {
     Card(
         colors = CardDefaults.cardColors(
@@ -401,95 +368,6 @@ internal fun MovesCard(moves: PokemonMoves) {
 }
 
 @Composable
-internal fun LocationCard(alert: PokemonAlert) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
-        ),
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.LocationOn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = stringResource(R.string.alerts_location),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // PokéStop / Gym venue and street address
-            val venue = alert.venueName
-            val venueType = alert.venueTypeLabel
-            val address = alert.pokemonLocation
-
-            if (venue != null) {
-                Text(
-                    text = if (venueType != null) "$venueType: $venue" else venue,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (!address.isNullOrBlank() && address != venue) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = address,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else if (!address.isNullOrBlank()) {
-                Text(
-                    text = address,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            } else alert.locationDisplay?.let { location ->
-                Text(
-                    text = location,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            // Coordinates are for pasting elsewhere, not for reading.
-            if (alert.latitude != null && alert.longitude != null) {
-                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-                val context = androidx.compose.ui.platform.LocalContext.current
-                TextButton(
-                    onClick = {
-                        clipboard.setText(
-                            androidx.compose.ui.text.AnnotatedString(
-                                String.format(java.util.Locale.ROOT, "%.6f, %.6f", alert.latitude, alert.longitude)
-                            )
-                        )
-                        android.widget.Toast.makeText(context, com.example.pokemonalertsv2.util.AppText.get(com.example.pokemonalertsv2.R.string.i18n_coordinates_copied), android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    contentPadding = PaddingValues(horizontal = 0.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_content_copy),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.alerts_copy_coordinates), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun QuestCard(alert: PokemonAlert) {
     val questPresentation = remember(alert) { questAlertPresentation(alert) }
     Card(
@@ -518,7 +396,7 @@ internal fun QuestCard(alert: PokemonAlert) {
                         Text(
                             text = stringResource(R.string.alerts_ar),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

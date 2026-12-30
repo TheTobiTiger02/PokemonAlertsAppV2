@@ -1,5 +1,5 @@
 package com.example.pokemonalertsv2.events
-
+
 import com.example.pokemonalertsv2.widget.EventsWidgetProvider
 import android.content.Context
 import androidx.datastore.preferences.core.edit
@@ -30,7 +30,7 @@ class EventsRepository(context: Context, private val service: EventsService = Po
 
     /** The event's LeekDuck page: fresh when the backend answers, else the copy kept from last time, else null. */
     suspend fun page(eventId: String): EventPage? {
-        val file = File(pageDir, "${eventId.hashCode().toUInt()}.json")
+        val file = pageFile(eventId)
         return try {
             val response = service.event(eventId)
             val page = response.catchBody()
@@ -43,6 +43,18 @@ class EventsRepository(context: Context, private val service: EventsService = Po
             pages[eventId] ?: withContext(Dispatchers.IO) { runCatching { json.decodeFromString<EventPage>(file.readText()) }.getOrNull() }
         }
     }
+
+    /** The stored page, without asking the backend; null when it was never fetched. */
+    suspend fun cachedPage(eventId: String): EventPage? = withContext(Dispatchers.IO) {
+        runCatching { json.decodeFromString<EventPage>(pageFile(eventId).readText()) }.getOrNull()
+    }
+
+    /** Whether the stored page is missing or older than [maxAgeMillis]. */
+    suspend fun isPageStale(eventId: String, maxAgeMillis: Long): Boolean = withContext(Dispatchers.IO) {
+        System.currentTimeMillis() - pageFile(eventId).lastModified() > maxAgeMillis
+    }
+
+    private fun pageFile(eventId: String) = File(pageDir, "${eventId.hashCode().toUInt()}.json")
 
     /** A page already in memory, so reopening an event shows it at once. */
     fun remembered(eventId: String): EventPage? = pages[eventId]

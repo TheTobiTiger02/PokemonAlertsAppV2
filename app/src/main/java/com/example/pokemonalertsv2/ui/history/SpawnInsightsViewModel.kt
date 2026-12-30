@@ -91,13 +91,12 @@ data class SpawnInsightsUiState(
     val tab: InsightsTab = InsightsTab.ALERTS,
     val spawns: SpawnActivityUiState = SpawnActivityUiState(),
     val query: String = "",
-    val type: String? = null,
-    val range: InsightsRange = InsightsRange.LAST_7,
+    /** Species that had alerts inside the server's own window, by name: the picker's list. */
+    val knownSpecies: List<String> = emptyList(),
+    val range: InsightsRange = InsightsRange.LAST_90,
     val isLoading: Boolean = false,
     val insights: SpawnInsights? = null,
     val errorMessage: String? = null,
-    /** How far back the server says its own catalogue reaches, when it says. */
-    val coverageNote: String? = null,
     val hasRun: Boolean = false
 )
 
@@ -116,21 +115,24 @@ class SpawnInsightsViewModel(application: Application) : AndroidViewModel(applic
     private var hourJob: Job? = null
 
     init {
-        val window = catalog.cached()?.observationWindow
-        if (window != null && window.days > 0) {
-            _uiState.update {
-                it.copy(coverageNote = AppText.get(R.string.history_history_covers_about_the_last_x, window.days))
-            }
+        catalog.cached()?.let { cached -> _uiState.update { it.copy(knownSpecies = cached.spawnSpecies.sorted()) } }
+        viewModelScope.launch {
+            // Best effort: without it the picker still takes any typed name.
+            runCatching { catalog.refresh() }
+                .onSuccess { fresh -> _uiState.update { it.copy(knownSpecies = fresh.spawnSpecies.sorted()) } }
+                .onFailure { if (it is CancellationException) throw it }
         }
     }
 
-    fun setQuery(query: String) = _uiState.update { it.copy(query = query) }
-
-    fun setType(type: String?) = _uiState.update { it.copy(type = type) }
+    /** Looks one species up right away. */
+    fun pick(species: String) {
+        _uiState.update { it.copy(query = species.trim(), insights = null) }
+        run()
+    }
 
     fun setRange(range: InsightsRange) {
         _uiState.update { it.copy(range = range) }
-        if (_uiState.value.hasRun || _uiState.value.query.isNotBlank()) run()
+        if (_uiState.value.query.isNotBlank()) run()
     }
 
     fun setTab(tab: InsightsTab) {
@@ -274,12 +276,15 @@ class SpawnInsightsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** Seeds from whatever the History tab was already looking at. */
-    fun seed(query: String, type: String?) {
-        _uiState.update { it.copy(query = query, type = type) }
+    /** Starts from the species the History tab was searching for, or from the picker without one. */
+    fun seed(query: String) {
+        if (query.isNotBlank()) pick(query) else {
+            loadJob?.cancel()
+            _uiState.update { it.copy(query = "", insights = null, isLoading = false, errorMessage = null) }
+        }
     }
 
-    fun run() {
+    private fun run() {
         val state = _uiState.value
         val today = LocalDate.now()
         val start = today.minusDays(state.range.days - 1)
@@ -291,12 +296,16 @@ class SpawnInsightsViewModel(application: Application) : AndroidViewModel(applic
                 val history = repository.fetchInsightsHistory(
                     startDate = start.format(DATE),
                     endDate = today.format(DATE),
-                    type = state.type,
                     q = state.query.trim().takeIf { it.isNotEmpty() }
                 )
                 // Bucketing a few thousand rows is cheap but not free, and it has
                 // no business happening on the frame the user is scrolling.
-                withContext(Dispatchers.Default) { buildSpawnInsights(history) }
+                withContext(Dispatchers.Default) {
+                    // The server searches inside names, so "Abra" also brings Kadabra.
+                    val exact = history.alerts.filter { it.pokemon.equals(state.query.trim(), ignoreCase = true) }
+                    val rows = if (exact.isEmpty()) history else history.copy(alerts = exact)
+                    buildSpawnInsights(rows, windowDays = state.range.days.toInt())
+                }
             }.onSuccess { insights ->
                 _uiState.update { it.copy(isLoading = false, insights = insights) }
             }.onFailure { throwable ->

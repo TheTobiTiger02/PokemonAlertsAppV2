@@ -300,6 +300,9 @@ class DexTrackerRepository private constructor(private val appContext: Context) 
         /** PokéAPI sprite by Pokémon id (Dex Tracker's own ids, alternate forms above 10000 included). */
         fun spriteUrl(pokemonId: Int) = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/$pokemonId.png"
 
+        /** The larger artwork, which fills its frame; for rows of small pictures. */
+        fun artworkUrl(pokemonId: Int) = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$pokemonId.png"
+
         @Volatile private var instance: DexTrackerRepository? = null
 
         fun getInstance(context: Context): DexTrackerRepository = instance ?: synchronized(this) {

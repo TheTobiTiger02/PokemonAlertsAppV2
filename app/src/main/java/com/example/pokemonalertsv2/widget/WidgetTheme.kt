@@ -2,6 +2,7 @@ package com.example.pokemonalertsv2.widget
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import android.widget.RemoteViews
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
@@ -64,6 +65,18 @@ internal data class WidgetThemePalette(
     }
 }
 
+/** False when the trainer fixed the app to light or dark, which the widgets then keep to. */
+internal suspend fun widgetFollowsSystemTheme(context: Context): Boolean =
+    AppThemeMode.fromStored(AlertPreferences(context.alertPreferencesDataStore).themeMode.first()) == AppThemeMode.SYSTEM
+
+/**
+ * The colours to set on a widget, or null when its layout's own day and night colours are right:
+ * the home screen then changes theme without waking the app.
+ */
+internal suspend fun fixedWidgetPalette(context: Context): WidgetThemePalette? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && widgetFollowsSystemTheme(context)) null
+    else resolveWidgetThemePalette(context)
+
 internal suspend fun resolveWidgetThemePalette(context: Context): WidgetThemePalette {
     val storedMode = AlertPreferences(context.alertPreferencesDataStore).themeMode.first()
     val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
@@ -102,6 +115,29 @@ internal fun RemoteViews.applyCompactWidgetPalette(palette: WidgetThemePalette) 
     setIconColor(palette.primary, R.id.btn_refresh_compact)
     setImageViewResource(R.id.img_logo_compact, palette.logoDrawable)
     setTextColor(R.id.tv_compact_meta, palette.onSurfaceVariant)
+}
+
+internal fun RemoteViews.applyRadarWidgetPalette(palette: WidgetThemePalette) {
+    setBackgroundResource(R.id.radar_root, palette.backgroundDrawable)
+    setTextColor(R.id.radar_alert_title, palette.onSurface)
+    setTextColor(R.id.radar_alert_meta, palette.onSurfaceVariant)
+    setIconColor(palette.onSurfaceVariant, R.id.radar_next)
+    setIconColor(palette.primary, R.id.radar_navigate)
+}
+
+internal fun RemoteViews.applyEventsWidgetPalette(palette: WidgetThemePalette) {
+    setBackgroundResource(R.id.widget_events_root, palette.backgroundDrawable)
+    setBackgroundResource(R.id.events_hero, if (palette.dark) R.drawable.widget_event_hero_dark else R.drawable.widget_event_hero_light)
+    setTextColors(palette.onSurface, R.id.events_hero_time, R.id.events_hero_headline, R.id.events_hero_name)
+    setTextColor(R.id.events_empty, palette.onSurfaceVariant)
+    setInt(R.id.events_tab_now_line, "setBackgroundColor", palette.primary)
+    setInt(R.id.events_tab_next_line, "setBackgroundColor", palette.primary)
+}
+
+internal fun RemoteViews.applyEventItemWidgetPalette(palette: WidgetThemePalette) {
+    setTextColors(palette.onSurface, R.id.event_item_title, R.id.event_item_detail)
+    setTextColor(R.id.event_item_when, palette.onSurfaceVariant)
+    setInt(R.id.event_item_divider, "setBackgroundColor", palette.fallbackBackground)
 }
 
 internal fun RemoteViews.applyItemWidgetPalette(palette: WidgetThemePalette) {

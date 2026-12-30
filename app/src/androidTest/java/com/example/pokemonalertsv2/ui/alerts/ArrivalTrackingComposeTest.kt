@@ -3,7 +3,6 @@ package com.example.pokemonalertsv2.ui.alerts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -58,7 +57,6 @@ class ArrivalTrackingComposeTest {
         composeRule.setContent {
             PokemonAlertsV2Theme {
                 AlertDetailActionBar(
-                    accent = Color(0xFF7FA7FF),
                     isGoing = false,
                     goingEnabled = true,
                     onGoingClick = {},

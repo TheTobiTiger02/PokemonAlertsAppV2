@@ -1,7 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.pokemonalertsv2.ui.alerts
-
+
 import com.example.pokemonalertsv2.util.AppText
 import com.example.pokemonalertsv2.util.PerfTrace
 import android.annotation.SuppressLint
@@ -152,7 +152,6 @@ import com.example.pokemonalertsv2.data.godex.GoDexMatcher
 import com.example.pokemonalertsv2.notifications.AlertSnoozeScheduler
 import com.example.pokemonalertsv2.tracking.isEligibleArrivalDestination
 import com.example.pokemonalertsv2.tracking.rememberArrivalTrackingUiController
-import com.example.pokemonalertsv2.ui.theme.Dimens
 import com.example.pokemonalertsv2.ui.theme.MetricTextStyle
 import com.example.pokemonalertsv2.ui.motion.appCollapseOut
 import com.example.pokemonalertsv2.ui.motion.appExpandIn
@@ -178,8 +177,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import com.example.pokemonalertsv2.util.TravelTime
 import com.example.pokemonalertsv2.ui.theme.AppAccents
-
-internal val ALERT_DETAIL_HERO_IMAGE_HEIGHT = Dimens.AlertDetailHeroHeight
 
 @Immutable
 data class AlertDistanceInfo(
@@ -584,6 +581,9 @@ fun AlertImage(
     modifier: Modifier = Modifier,
     rounded: Boolean = true,
     contentScale: ContentScale = ContentScale.Crop,
+    darkMap: Boolean = false,
+    // Off where the caller shows the credit itself.
+    drawMapAttribution: Boolean = true,
     onMapFallbackChanged: ((Boolean) -> Unit)? = null
 ) {
     AlertImageContent(
@@ -592,6 +592,8 @@ fun AlertImage(
         rounded = rounded,
         contentScale = contentScale,
         containEntireImage = false,
+        darkMap = darkMap,
+        drawMapAttribution = drawMapAttribution,
         onMapFallbackChanged = onMapFallbackChanged
     )
 }
@@ -617,6 +619,8 @@ internal fun AlertImageContent(
     rounded: Boolean,
     contentScale: ContentScale,
     containEntireImage: Boolean,
+    darkMap: Boolean = false,
+    drawMapAttribution: Boolean = true,
     onMapFallbackChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -710,7 +714,8 @@ internal fun AlertImageContent(
                     thumbnailUrl,
                     outputWidth,
                     outputHeight,
-                    containEntireImage
+                    containEntireImage,
+                    darkMap
                 ) {
                     mapLoadFinished = false
                     fallbackBitmap = withContext(Dispatchers.IO) {
@@ -720,7 +725,9 @@ internal fun AlertImageContent(
                             longitude = safeCoordinates.longitude,
                             thumbnailUrl = thumbnailUrl,
                             outputWidth = outputWidth,
-                            outputHeight = outputHeight
+                            outputHeight = outputHeight,
+                            drawAttribution = drawMapAttribution,
+                            dark = darkMap
                         )
                     }
                     mapLoadFinished = true

@@ -4,14 +4,12 @@ import com.example.pokemonalertsv2.R
 import androidx.compose.ui.res.stringResource
 import com.example.pokemonalertsv2.ui.components.readableWidth
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,12 +46,10 @@ import coil.compose.AsyncImage
 import com.example.pokemonalertsv2.data.insights.SpawnActivity
 import com.example.pokemonalertsv2.data.insights.SpawnSpeciesCount
 import androidx.compose.material.icons.filled.Close
-import com.example.pokemonalertsv2.data.insights.SpawnInsights
 import com.example.pokemonalertsv2.data.insights.UNUSUAL_SHARE
 import com.example.pokemonalertsv2.data.insights.summarizeSpawnActivity
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.InputChip
@@ -80,11 +76,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 @Composable
 fun SpawnInsightsScreen(
     state: SpawnInsightsUiState,
-    onQueryChange: (String) -> Unit,
+    onPick: (String) -> Unit,
     onRangeChange: (InsightsRange) -> Unit,
-    onRun: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Species seen in the live feed right now: one tap to look one up. */
+    /** Species in the live feed right now, listed first in the picker. */
     suggestions: List<String> = emptyList(),
     onTabChange: (InsightsTab) -> Unit = {},
     onSpawnRangeChange: (SpawnRange) -> Unit = {},
@@ -108,96 +103,9 @@ fun SpawnInsightsScreen(
             }
         }
         when (state.tab) {
-            InsightsTab.ALERTS -> AlertInsights(state, onQueryChange, onRangeChange, onRun, suggestions)
+            InsightsTab.ALERTS -> SpeciesInsights(state, onPick, onRangeChange, suggestions)
             InsightsTab.SPAWNS -> SpawnActivityTabsPane(state.spawns, onSpawnRangeChange, onSpawnAreaChange, onSpawnRetry, onSpawnSearchChange, onSpawnDayChange,
                 onSpawnOpenDay, onSpawnOpenHour)
-        }
-    }
-}
-
-@Composable
-private fun AlertInsights(
-    state: SpawnInsightsUiState,
-    onQueryChange: (String) -> Unit,
-    onRangeChange: (InsightsRange) -> Unit,
-    onRun: () -> Unit,
-    suggestions: List<String>
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-            .readableWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            stringResource(R.string.history_when_and_where_a_pok_mon),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = onQueryChange,
-            label = { Text(stringResource(R.string.history_species)) },
-            placeholder = { Text(stringResource(R.string.history_e_g_dratini)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { if (state.query.isNotBlank()) onRun() }),
-            trailingIcon = {
-                IconButton(onClick = onRun, enabled = !state.isLoading && state.query.isNotBlank()) {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.history_look_back))
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (suggestions.isNotEmpty() && !state.hasRun) {
-            Text(stringResource(R.string.history_seen_today), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                suggestions.forEach { species ->
-                    AssistChip(onClick = { onQueryChange(species); onRun() }, label = { Text(species) })
-                }
-            }
-        }
-
-        com.example.pokemonalertsv2.ui.settings.SegmentedSetting(
-            options = InsightsRange.entries.map { it.label },
-            selectedIndex = state.range.ordinal,
-            onSelected = { onRangeChange(InsightsRange.entries[it]) }
-        )
-
-        state.coverageNote?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        when {
-            state.isLoading -> Box(
-                modifier = Modifier.fillMaxWidth().height(180.dp),
-                contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator() }
-
-            state.errorMessage != null -> Text(
-                state.errorMessage,
-                color = MaterialTheme.colorScheme.error
-            )
-
-            state.insights == null -> Text(
-                stringResource(R.string.history_type_a_species_or_pick_one),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            state.insights.isEmpty -> Text(
-                stringResource(R.string.history_nothing_matching_turned_up_in_the, state.range.label),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            else -> InsightsBody(state.insights)
         }
     }
 }
@@ -545,82 +453,6 @@ internal fun todayIndex(days: List<String>, today: LocalDate = LocalDate.now()):
 private fun shortDay(day: String): String = runCatching { LocalDate.parse(day).format(SHORT_DAY) }.getOrDefault(day)
 
 @Composable
-private fun InsightsBody(insights: SpawnInsights) {
-    if (insights.truncated) {
-        Text(
-            "Showing the most recent ${insights.totalSightings} sightings — there were more " +
-                "than this window can read, so the totals are a floor, not a count.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error
-        )
-    }
-
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Headline(stringResource(R.string.history_sightings), insights.totalSightings.toString(), Modifier.weight(1f))
-        Headline(stringResource(R.string.history_per_day), String.format("%.1f", insights.perDayAverage), Modifier.weight(1f))
-        Headline(
-            stringResource(R.string.history_busiest),
-            insights.busiestHour?.let { formatHour(it) } ?: "—",
-            Modifier.weight(1f)
-        )
-    }
-
-    insights.topArea?.let { top ->
-        Text(
-            stringResource(R.string.history_most_often_in_x_x_of, top.area, top.count, insights.totalSightings),
-            style = MaterialTheme.typography.bodyMedium
-        )
-    }
-
-    Section(stringResource(R.string.history_by_hour_of_day)) {
-        // One label per six hours: a label under every bar has a 24th of the
-        // width to live in, which is not enough for "12h" and silently clips it.
-        BarRow(values = insights.byHour, labels = (0..18 step 6).map(::formatHour))
-    }
-
-    Section(stringResource(R.string.history_by_day_of_week)) {
-        BarRow(values = insights.byWeekday, labels = WEEKDAYS)
-    }
-
-    if (insights.byArea.isNotEmpty()) {
-        Section(stringResource(R.string.history_by_area)) {
-            val max = insights.byArea.first().count.coerceAtLeast(1)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                insights.byArea.take(8).forEach { entry ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            entry.area,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(0.35f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(entry.count.toFloat() / max)
-                                .height(14.dp)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(MaterialTheme.colorScheme.primary)
-                        )
-                        Spacer(Modifier.weight((max - entry.count).toFloat() / max + 0.0001f))
-                        Spacer(Modifier.width(8.dp))
-                        Text(entry.count.toString(), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-            }
-        }
-    }
-
-    if (insights.hundoCount > 0) {
-        Text(
-            stringResource(R.string.history_x_of_them_were_100, insights.hundoCount),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
 private fun Headline(label: String, value: String, modifier: Modifier = Modifier) {
     Card(modifier = modifier) {
         Column(Modifier.padding(12.dp)) {
@@ -708,9 +540,3 @@ private fun BarRow(
         }
     }
 }
-
-private val WEEKDAYS = listOf("M", "T", "W", "T", "F", "S", "S")
-
-private val HOUR_FORMAT = DateTimeFormatter.ofPattern("H'h'")
-
-private fun formatHour(hour: Int): String = LocalTime.of(hour, 0).format(HOUR_FORMAT)
