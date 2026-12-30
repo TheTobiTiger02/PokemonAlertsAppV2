@@ -8,9 +8,11 @@ import com.example.pokemonalertsv2.data.database.AppDatabase
 import com.example.pokemonalertsv2.data.database.GoDexEntryEntity
 import com.example.pokemonalertsv2.data.database.GoDexMarkUndo
 import com.example.pokemonalertsv2.work.GoDexSyncWorker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -90,9 +92,7 @@ class GoDexRepository private constructor(private val appContext: Context) {
                         error.message ?: "Your GoDex session expired."
                     )
                 }
-                syncOperationState.value = GoDexSyncUiState(
-                    errorMessage = error.message ?: "GoDex synchronization failed"
-                )
+                syncOperationState.value = goDexSyncFailure(error)
                 throw error
             }
     }
@@ -117,7 +117,9 @@ class GoDexRepository private constructor(private val appContext: Context) {
             return
         }
         val url = current.url.ifBlank { current.writeBackUrl }
-        if (url.isNotBlank()) synchronize(url, schedulePeriodicRefresh = false)
+        // Not in the caller's scope: leaving the page would stop the refresh halfway, and the next
+        // one is only tried after [PAGE_REFRESH_INTERVAL_MILLIS].
+        if (url.isNotBlank()) scope.async { synchronize(url, schedulePeriodicRefresh = false) }.await()
     }
 
     suspend fun setNotificationFilterEnabled(enabled: Boolean) {
@@ -282,6 +284,11 @@ class GoDexRepository private constructor(private val appContext: Context) {
         }
     }
 }
+
+/** What a sync that ended with [error] leaves on screen. One that was only stopped did not fail. */
+internal fun goDexSyncFailure(error: Throwable): GoDexSyncUiState =
+    if (error is CancellationException) GoDexSyncUiState()
+    else GoDexSyncUiState(errorMessage = error.message ?: "GoDex synchronization failed")
 
 internal fun shouldAttemptGoDexPageRefresh(
     isConnected: Boolean,

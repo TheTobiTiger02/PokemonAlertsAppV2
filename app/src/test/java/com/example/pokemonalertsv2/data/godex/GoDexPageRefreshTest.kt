@@ -1,6 +1,9 @@
 package com.example.pokemonalertsv2.data.godex
 
+import kotlinx.coroutines.CancellationException
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,5 +47,11 @@ class GoDexPageRefreshTest {
                 nowMillis = 1_000L + interval
             )
         )
+    }
+
+    @Test
+    fun aStoppedSyncIsNotAFailedOne() {
+        assertNull(goDexSyncFailure(CancellationException("The coroutine scope left the composition")).errorMessage)
+        assertEquals("No connection", goDexSyncFailure(java.io.IOException("No connection")).errorMessage)
     }
 }

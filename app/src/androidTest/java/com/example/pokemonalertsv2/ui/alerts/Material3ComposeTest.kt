@@ -1,6 +1,7 @@
 package com.example.pokemonalertsv2.ui.alerts
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertHasClickAction
@@ -12,6 +13,7 @@ import com.example.pokemonalertsv2.R
 import com.example.pokemonalertsv2.data.PokemonAlert
 import com.example.pokemonalertsv2.ui.settings.SwitchSetting
 import com.example.pokemonalertsv2.ui.theme.PokemonAlertsV2Theme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -70,6 +72,42 @@ class Material3ComposeTest {
             .assertHasClickAction()
         composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.alerts_share_alert)).assertHasClickAction()
         composeRule.onNodeWithText("More").assertDoesNotExist()
+    }
+
+    @Test
+    fun backLeavesTheCountersOfARaidPickedByHand() {
+        var left = 0
+        composeRule.setContent {
+            PokemonAlertsV2Theme {
+                BackHandler { left++ }
+                AlertDetailScreen(
+                    alert = sampleAlert().copy(latitude = null, longitude = null),
+                    onBack = { left++ },
+                    startOnCounters = true
+                )
+            }
+        }
+
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.runOnIdle { assertEquals(1, left) }
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.runOnIdle { assertEquals(2, left) }
+        composeRule.onNodeWithText("Navigate").assertDoesNotExist()
+    }
+
+    @Test
+    fun backShowsTheDetailsOfARealRaidOpenedOnCounters() {
+        var left = 0
+        composeRule.setContent {
+            PokemonAlertsV2Theme {
+                BackHandler { left++ }
+                AlertDetailScreen(alert = sampleAlert(), onBack = { left++ }, startOnCounters = true)
+            }
+        }
+
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.onNodeWithText("Navigate").assertExists()
+        composeRule.runOnIdle { assertEquals(0, left) }
     }
 
     @Test
