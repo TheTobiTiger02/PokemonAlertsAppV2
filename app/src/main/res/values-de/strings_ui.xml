@@ -1120,7 +1120,6 @@
     <string name="widget_approximate_location_now">Ungefährer Standort · jetzt</string>
     <string name="widget_display_priority">Anzeigepriorität</string>
     <string name="widget_events_widget">Events-Widget</string>
-    <string name="widget_in_x_days">in %1$s Tagen</string>
     <string name="widget_location_now">Standort · jetzt</string>
     <string name="widget_location_unavailable">Standort nicht verfügbar</string>
     <string name="widget_location_updated">Standort aktualisiert</string>
@@ -1128,7 +1127,6 @@
     <string name="widget_save_widget">Widget speichern</string>
     <string name="widget_show_these_event_types">Diese Event-Typen zeigen</string>
     <string name="widget_sorting_only_changes_the_order_never">Sortierung ändert nur die Reihenfolge, nie welche Alarme passen.</string>
-    <string name="widget_today_in_x">heute, in %1$s</string>
     <string name="widget_widget_configuration">Widget-Einstellungen</string>
     <string name="alerts_until_x">bis %1$s</string>
     <string name="alerts_x_away">%1$s entfernt</string>
@@ -1258,4 +1256,16 @@
     <string name="nests_until">Nester wechseln am %1$s. Gezählt aus allen wilden Spawns bis %2$s.</string>
     <string name="nests_times_usual">%1$s-mal so viel wie sonst</string>
     <string name="nests_chart">Spawns pro Tag. Gewählt: %1$s, %2$s Spawns</string>
+    <string name="widget_events_now_until">Jetzt, bis %1$s</string>
+    <string name="widget_events_until">Bis %1$s</string>
+    <string name="widget_events_range">%1$s bis %2$s</string>
+    <string name="widget_events_today">Heute</string>
+    <string name="widget_events_tomorrow">Morgen</string>
+    <string name="widget_events_in_raids">In Raids: %1$s</string>
+    <string name="widget_events_more">Weitere Boni: %1$d</string>
+    <string name="widget_events_tab_now">Läuft gerade, %1$d</string>
+    <string name="widget_events_tab_now_empty">Läuft gerade</string>
+    <string name="widget_events_tab_upcoming">Demnächst</string>
+    <string name="widget_events_tab_selected_cd">%1$s, ausgewählt</string>
+    <string name="whats_new_events_widget">Das Events-Widget zeigt zuerst den nächsten Bonus und was jedes laufende Event bringt.</string>
 </resources>
