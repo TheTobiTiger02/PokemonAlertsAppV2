@@ -80,6 +80,7 @@ internal val TOOL_ENTRIES = listOf(
     ToolEntry("raids", "Raid counters", "Pick a boss and see the best counters", "Raids", "boss pokebattler estimator team"),
     ToolEntry("roster", "My Pokémon", "Browse your imported Poké Genie roster", "Raids", "csv import pokegenie collection"),
     ToolEntry("godex", "GoDex checklist", "Missing Pokémon and nearby matches", "Collection & research", "hundo collection sync"),
+    ToolEntry("nests", "Nest map", "Likely nests, and where a species spawns", "Collection & research", "nesting park spawns species map"),
     ToolEntry("insights", "Spawn insights", "When and where a species turns up", "Collection & research", "history species research")
 )
 
@@ -94,6 +95,7 @@ internal fun findTools(query: String): List<ToolEntry> {
 private fun toolIcon(id: String): Painter = when (id) {
     "hunt" -> painterResource(R.drawable.ic_my_location)
     "routes" -> painterResource(R.drawable.ic_navigate)
+    "nests" -> painterResource(R.drawable.ic_radius)
     "raids" -> painterResource(R.drawable.ic_timer)
     "roster" -> rememberVectorPainter(Icons.Filled.Person)
     "godex" -> rememberVectorPainter(Icons.Filled.CheckCircle)

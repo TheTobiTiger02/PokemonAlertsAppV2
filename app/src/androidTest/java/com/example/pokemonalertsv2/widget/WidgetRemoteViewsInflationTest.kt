@@ -24,7 +24,9 @@ class WidgetRemoteViewsInflationTest {
             R.layout.widget_alerts_compact,
             R.layout.widget_alert_item,
             R.layout.widget_alert_loading,
-            R.layout.widget_nearby_radar
+            R.layout.widget_nearby_radar,
+            R.layout.widget_events,
+            R.layout.widget_event_item
         ).forEach { layoutId ->
             RemoteViews(context.packageName, layoutId).apply(context, parent)
         }

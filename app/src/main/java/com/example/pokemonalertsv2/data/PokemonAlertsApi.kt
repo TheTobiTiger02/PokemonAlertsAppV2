@@ -327,6 +327,20 @@ interface PokemonAlertsService {
         @Query("area") area: String? = null
     ): com.example.pokemonalertsv2.data.insights.SpawnHourResponse
 
+    /** The likely nests of a two-week [rotation] (its first day), or of the newest one known. */
+    @GET("api/spawnpoints/nests")
+    suspend fun getSpawnNests(
+        @Query("rotation") rotation: String? = null
+    ): com.example.pokemonalertsv2.data.insights.SpawnNestsResponse
+
+    /** Where one species spawned between two finished days of the last 30, both included. */
+    @GET("api/spawnpoints/places")
+    suspend fun getSpawnPlaces(
+        @Query("pokemonId") pokemonId: Int,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null
+    ): com.example.pokemonalertsv2.data.insights.SpawnPlacesResponse
+
     /** Alerts received per Berlin hour and type on one of the last 30 days; counts only. */
     @GET("api/alerts/hourly")
     suspend fun getAlertHours(@Query("day") day: String): com.example.pokemonalertsv2.data.insights.AlertHoursResponse

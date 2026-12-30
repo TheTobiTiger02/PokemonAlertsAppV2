@@ -549,6 +549,9 @@ internal fun MainScaffold(
                                         "roster" -> context.startActivity(
                                             Intent(context, com.example.pokemonalertsv2.ui.settings.PokeGenieRosterActivity::class.java)
                                         )
+                                        "nests" -> context.startActivity(
+                                            Intent(context, com.example.pokemonalertsv2.nests.NestMapActivity::class.java)
+                                        )
                                         "godex" -> openSettings(SettingsDestination.GODEX, fromTools = true)
                                         "insights" -> {
                                             insightsViewModelProvider().seed("")
