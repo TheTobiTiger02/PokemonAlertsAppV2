@@ -1,5 +1,6 @@
 package com.example.pokemonalertsv2.hunt
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.widget.FrameLayout
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +70,7 @@ internal fun HuntPathMap(track: List<CatchPoint>, catches: List<HuntCatch>, modi
 
 internal data class HuntMapLook(val dark: Boolean, val line: Int, val surface: Int, val onSurface: Int)
 
+@SuppressLint("ViewConstructor")
 internal class HuntPathMapView(context: Context, private val scope: CoroutineScope) : FrameLayout(context) {
     private var view: MapView? = null
     private var started = false

@@ -528,7 +528,6 @@
     <string name="counters_couldn_t_load_counters_check_your">Konter konnten nicht geladen werden. Prüfe deine Verbindung.</string>
     <string name="counters_couldn_t_load_the_current_raid">Die aktuellen Raid-Bosse konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="counters_couldn_t_match_x_to_a">%1$s konnte keinem Pokébattler-Raid-Boss zugeordnet werden.</string>
-    <string name="counters_empty">Leer</string>
     <string name="counters_ended">Beendet</string>
     <string name="counters_expanded">Ausgeklappt</string>
     <string name="counters_friendship">Freundschaft</string>

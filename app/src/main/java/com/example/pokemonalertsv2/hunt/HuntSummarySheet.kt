@@ -194,7 +194,7 @@ private fun huntNumbers(context: Context, summary: HuntSummary, watch: WatchStat
 private fun catchDetail(context: Context, catch: HuntCatch): String? = listOfNotNull(
     if (catch.shiny) context.getString(R.string.alerts_shiny_2) else null,
     catch.iv?.let { context.getString(R.string.hunt_iv_percent, it) },
-    catch.cp?.let { context.getString(R.string.alerts_cp_x, it) }
+    catch.cp?.let { context.getString(R.string.alerts_cp_x, it.toString()) }
 ).joinToString(", ").takeIf { it.isNotEmpty() }
 
 private fun shareHunt(context: Context, summary: HuntSummary) {

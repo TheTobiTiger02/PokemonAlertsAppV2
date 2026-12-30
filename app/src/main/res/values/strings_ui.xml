@@ -529,7 +529,6 @@
     <string name="counters_couldn_t_load_counters_check_your">Couldn\'t load counters. Check your connection.</string>
     <string name="counters_couldn_t_load_the_current_raid">Couldn\'t load the current raid bosses. Check your connection and retry.</string>
     <string name="counters_couldn_t_match_x_to_a">Couldn\'t match %1$s to a Pokebattler raid boss.</string>
-    <string name="counters_empty">Empty</string>
     <string name="counters_ended">Ended</string>
     <string name="counters_expanded">Expanded</string>
     <string name="counters_friendship">Friendship</string>
