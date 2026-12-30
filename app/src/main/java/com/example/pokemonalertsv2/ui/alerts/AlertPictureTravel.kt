@@ -112,7 +112,7 @@ internal class RowPicture {
 /** The Pokémon on the detail map: its picture, where it stands, and how it got there. */
 @Stable
 internal class HeroPicture(travel: AlertPictureTravel?) {
-    var sprite by mutableStateOf<ImageBitmap?>(null)
+    var sprite by mutableStateOf(travel?.sprite)
     var missing by mutableStateOf(false)
     var place by mutableStateOf<Rect?>(null)
     var travel by mutableStateOf(travel)
@@ -124,9 +124,8 @@ internal fun rememberHeroPicture(alert: PokemonAlert, travel: AlertPictureTravel
     val context = LocalContext.current
     val picture = remember(alert.uniqueId) { HeroPicture(travel) }
     LaunchedEffect(picture, alert.thumbnailUrl) {
-        val loaded = alert.thumbnailUrl?.takeIf { it.isNotBlank() }?.let { loadTrimmed(context, it) }
-        picture.sprite = loaded
-        picture.missing = loaded == null
+        alert.thumbnailUrl?.takeIf { it.isNotBlank() }?.let { loadTrimmed(context, it) }?.let { picture.sprite = it }
+        picture.missing = picture.sprite == null
     }
     return picture
 }

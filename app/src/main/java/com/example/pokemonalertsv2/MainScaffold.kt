@@ -444,7 +444,7 @@ internal fun MainScaffold(
                                         // has faded out and nobody sees it change.
                                         scope.launch {
                                             delay(2L * AppMotion.Quick)
-                                            if (selectedTab == TOOLS_TAB_INDEX) alertsSection = AlertsSection.LIVE
+                                            if (selectedTab != ALERTS_TAB_INDEX) alertsSection = AlertsSection.LIVE
                                         }
                                     } else {
                                         changeSection(AlertsSection.HISTORY)
