@@ -23,7 +23,6 @@ class SpawnInsightsTest {
 
         assertEquals(1, insights.byHour[0])
         assertEquals(0, insights.byHour[22])
-        assertEquals(0, insights.busiestHour)
     }
 
     @Test
@@ -182,7 +181,7 @@ class SpawnInsightsTest {
         val insights = buildSpawnInsights(InsightsHistory(), windowDays = 30, zone = berlin)
 
         assertTrue(insights.isEmpty)
-        assertNull(insights.busiestHour)
+        assertNull(insights.peakHour)
         assertNull(insights.topArea)
         assertEquals(0f, insights.perDayAverage, 0f)
         assertEquals(24, insights.byHour.size)

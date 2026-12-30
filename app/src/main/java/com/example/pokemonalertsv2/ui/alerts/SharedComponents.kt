@@ -1,7 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.pokemonalertsv2.ui.alerts
-
+
 import com.example.pokemonalertsv2.util.AppText
 import com.example.pokemonalertsv2.util.PerfTrace
 import android.annotation.SuppressLint
@@ -152,7 +152,6 @@ import com.example.pokemonalertsv2.data.godex.GoDexMatcher
 import com.example.pokemonalertsv2.notifications.AlertSnoozeScheduler
 import com.example.pokemonalertsv2.tracking.isEligibleArrivalDestination
 import com.example.pokemonalertsv2.tracking.rememberArrivalTrackingUiController
-import com.example.pokemonalertsv2.ui.theme.Dimens
 import com.example.pokemonalertsv2.ui.theme.MetricTextStyle
 import com.example.pokemonalertsv2.ui.motion.appCollapseOut
 import com.example.pokemonalertsv2.ui.motion.appExpandIn
@@ -178,8 +177,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import com.example.pokemonalertsv2.util.TravelTime
 import com.example.pokemonalertsv2.ui.theme.AppAccents
-
-internal val ALERT_DETAIL_HERO_IMAGE_HEIGHT = Dimens.AlertDetailHeroHeight
 
 @Immutable
 data class AlertDistanceInfo(

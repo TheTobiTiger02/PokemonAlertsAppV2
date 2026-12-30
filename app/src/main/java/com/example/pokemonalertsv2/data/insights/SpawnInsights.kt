@@ -44,12 +44,6 @@ data class SpawnInsights(
     val latestMillis: Long? = null,
     val truncated: Boolean = false
 ) {
-    val busiestHour: Int? get() = byHour
-        .withIndex()
-        .filter { it.value > 0 }
-        .maxByOrNull { it.value }
-        ?.index
-
     /**
      * The hour, weekday (0 = Monday) or area that stands out enough to be worth acting on, else null:
      * it needs [PEAK_MIN_COUNT] sightings, half as many again as an even spread, and no tie for first.

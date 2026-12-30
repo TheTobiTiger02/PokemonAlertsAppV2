@@ -28,7 +28,6 @@ object Spacing {
  */
 object Dimens {
     val AlertCardHeroHeight = 112.dp
-    val AlertDetailHeroHeight = 240.dp
 
     /** Bottom bar below this width, navigation rail at or above it. */
     val NavigationRailBreakpoint = 600.dp
@@ -60,7 +59,6 @@ object Dimens {
  * float repeated at each call site.
  */
 object Alphas {
-    const val Scrim = 0.92f
     const val Elevated = 0.85f
     const val Muted = 0.72f
     const val Disabled = 0.45f
