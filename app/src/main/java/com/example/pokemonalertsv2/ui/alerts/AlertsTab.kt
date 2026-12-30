@@ -3,7 +3,7 @@ package com.example.pokemonalertsv2.ui.alerts
 import com.example.pokemonalertsv2.util.AppText
 import androidx.compose.foundation.layout.widthIn
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,8 +29,10 @@ import com.example.pokemonalertsv2.R
 import com.example.pokemonalertsv2.ui.components.AnimatedRefreshIcon
 import com.example.pokemonalertsv2.ui.components.SegmentedChoice
 import com.example.pokemonalertsv2.ui.components.SpringSegmentedRow
-import com.example.pokemonalertsv2.ui.motion.AppMotion
-import androidx.compose.animation.core.tween
+import com.example.pokemonalertsv2.ui.motion.appCrossfade
+import com.example.pokemonalertsv2.ui.motion.appCut
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * The views that share the Alerts tab. [INSIGHTS] is not a segment of the switch: it opens from
@@ -121,9 +123,12 @@ fun AlertsTab(
                 Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.events_settings))
             }
         }
-        Crossfade(
+        // Opened from Tools, the section changes while this tab is still out of sight: the tab
+        // then fades in on its new section instead of showing the feed first.
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        AnimatedContent(
             targetState = section,
-            animationSpec = tween(AppMotion.Quick),
+            transitionSpec = { if (lifecycle.currentState == Lifecycle.State.RESUMED) appCrossfade() else appCut() },
             label = "alerts_section"
         ) { shown ->
             Box(modifier = Modifier.fillMaxSize()) {

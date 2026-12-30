@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.pokemonalertsv2.ui.motion.FadeBetween
 import com.example.pokemonalertsv2.R
 import com.example.pokemonalertsv2.data.insights.NestSpecies
 import com.example.pokemonalertsv2.data.insights.PlacesRange
@@ -79,7 +80,11 @@ import kotlin.math.roundToInt
 
 /** What the map shows, in words: every nest, the tapped one, or one species over time. */
 @Composable
-internal fun NestPanel(state: NestMapUiState, model: NestMapViewModel) {
+internal fun NestPanel(state: NestMapUiState, model: NestMapViewModel) = FadeBetween(
+    state,
+    view = { it.selected?.id ?: it.species?.let { species -> species.places == null } ?: Triple(it.error, it.shown == null, it.shown?.rotation == null) },
+    modifier = Modifier.fillMaxSize()
+) { state ->
     val shown = state.shown
     when {
         state.selected != null -> NestDetails(state.selected, state.species == null, model)

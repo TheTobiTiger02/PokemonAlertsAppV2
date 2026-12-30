@@ -137,7 +137,7 @@ internal fun AlertDetailTopBar(
  * crop instead of making a new map for every height on the way.
  */
 @Composable
-internal fun AlertDetailHero(alert: PokemonAlert, onExpand: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AlertDetailHero(alert: PokemonAlert, picture: HeroPicture, onExpand: () -> Unit, modifier: Modifier = Modifier) {
     val hasPlace = validAlertCoordinates(alert) != null
     var isMap by remember(alert.uniqueId) {
         mutableStateOf(alert.imageUrl.isNullOrBlank() && hasPlace)
@@ -149,6 +149,7 @@ internal fun AlertDetailHero(alert: PokemonAlert, onExpand: () -> Unit, modifier
             rounded = false,
             darkMap = LocalAppDarkTheme.current,
             drawMapAttribution = false,
+            drawMapPokemon = false,
             // Without a place the picture is just the Pokémon: show it whole, not blown up.
             contentScale = if (hasPlace) ContentScale.Crop else ContentScale.Fit,
             modifier = when {
@@ -159,6 +160,7 @@ internal fun AlertDetailHero(alert: PokemonAlert, onExpand: () -> Unit, modifier
             onMapFallbackChanged = { isMap = it }
         )
         if (isMap) {
+            HeroSprite(picture)
             Text(
                 text = "© OpenStreetMap contributors",
                 style = MaterialTheme.typography.labelSmall,

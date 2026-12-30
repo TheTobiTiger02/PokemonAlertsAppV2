@@ -240,6 +240,19 @@ class RaidCountersViewModel(application: Application) : AndroidViewModel(applica
             return
         }
 
+        // What the alert itself says shows at once; whose counters to rank is known a moment later.
+        _uiState.update {
+            RaidCountersUiState(
+                bossDisplayName = alert.pokemon?.takeIf { name -> name.isNotBlank() },
+                bossThumbnailUrl = alert.thumbnailUrl?.takeIf { url -> url.isNotBlank() },
+                raidEndTimeMillis = TimeUtils.parseEndTimeToMillis(alert.endTime),
+                megaOptions = it.megaOptions,
+                pokeGenieCount = it.pokeGenieCount,
+                pokebattlerUserId = it.pokebattlerUserId,
+                pokebattlerAccountName = it.pokebattlerAccountName
+            )
+        }
+
         viewModelScope.launch {
             val settings = preferences.settings.first()
             val ownedCount = runCatching { pokeGenieRepository.count() }.getOrDefault(0)
@@ -268,6 +281,7 @@ class RaidCountersViewModel(application: Application) : AndroidViewModel(applica
                 weatherUnconfirmed = alertWeather?.confirmed == false,
                 bossMovesetSelection = alertMoveset.toSelection(),
                 raidEndTimeMillis = TimeUtils.parseEndTimeToMillis(alert.endTime),
+                bossDisplayName = alert.pokemon?.takeIf { it.isNotBlank() },
                 bossThumbnailUrl = alert.thumbnailUrl?.takeIf { it.isNotBlank() },
                 source = when {
                     settings.source == CounterSourceId.POKEBATTLER_POKEBOX &&

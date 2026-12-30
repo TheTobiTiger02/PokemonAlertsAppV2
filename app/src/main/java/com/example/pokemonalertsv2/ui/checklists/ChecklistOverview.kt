@@ -13,7 +13,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import com.example.pokemonalertsv2.ui.motion.appExpandIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -110,6 +115,7 @@ private fun subtitle(source: String, entries: Int, badges: Boolean): String = li
 @Composable
 internal fun ChecklistList(
     lists: List<ChecklistSummary>,
+    scroll: ScrollState,
     goDexConnected: Boolean,
     goDexLists: Int,
     dexTracker: DexTrackerSource?,
@@ -124,7 +130,7 @@ internal fun ChecklistList(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
             .readableWidth()
     ) {
@@ -142,9 +148,19 @@ internal fun ChecklistList(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
+        // Lists read before the tab opened are simply there; one that arrives later makes its room.
+        var opened by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { opened = true }
         lists.forEach { list ->
-            ListRow(list)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            key(list.id) {
+                val arrival = remember { MutableTransitionState(!opened).apply { targetState = true } }
+                AnimatedVisibility(arrival, enter = appExpandIn()) {
+                    Column {
+                        ListRow(list)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    }
+                }
+            }
         }
         Text(
             stringResource(R.string.checklists_sources),

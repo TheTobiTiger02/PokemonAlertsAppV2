@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.pokemonalertsv2.ui.motion.FadeBetween
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.example.pokemonalertsv2.data.PokemonAlertsRepository
@@ -287,7 +288,7 @@ internal fun ManualRaidBossPickerScreen(
                     Text(stringResource(R.string.counters_start_raid_live_update))
                 }
             }
-            when {
+            FadeBetween(state, view = { if (it.bosses.isEmpty()) it.loading else null }, modifier = Modifier.fillMaxSize()) { state -> when {
                 state.loading && state.bosses.isEmpty() -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
@@ -328,7 +329,7 @@ internal fun ManualRaidBossPickerScreen(
                         )
                     }
                 }
-            }
+            } }
         }
     }
 }

@@ -3,11 +3,16 @@ package com.example.pokemonalertsv2.nests
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.RectF
+import android.view.View
 import android.widget.FrameLayout
+import androidx.core.view.isVisible
 import com.example.pokemonalertsv2.data.insights.SpawnNest
 import com.example.pokemonalertsv2.ui.alerts.MapLibreInitializer
+import com.example.pokemonalertsv2.ui.alerts.emptyMapColor
 import com.example.pokemonalertsv2.ui.alerts.openStreetMapStyleJson
+import com.example.pokemonalertsv2.ui.alerts.themedMapView
 import com.example.pokemonalertsv2.ui.components.spriteMarker
+import com.example.pokemonalertsv2.ui.motion.AppMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -76,27 +81,55 @@ internal class NestMapView(context: Context, private val scope: CoroutineScope, 
     private var browsed: String? = null
     private var pictures: Job? = null
     private val drawn = mutableSetOf<String>()
+    /** Hides the map until its tiles are drawn. */
+    private val cover = View(context).apply { setBackgroundColor(emptyMapColor(look.dark)) }
+    private var opened = false
     private var started = false
     private val density = resources.displayMetrics.density
 
     init {
         if (MapLibreInitializer.ensureInitialized(context)) {
-            view = MapView(context).also { mv ->
+            view = themedMapView(context, look.dark).also { mv ->
                 addView(mv, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+                addView(cover, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
                 mv.onCreate(null)
+                mv.addOnDidFinishRenderingMapListener { fully -> if (fully) uncover() }
                 mv.getMapAsync { m ->
                     map = m
                     m.uiSettings.isRotateGesturesEnabled = false
                     m.uiSettings.isTiltGesturesEnabled = false
                     m.addOnMapClickListener { at -> onNest(nestAt(m, at)); true }
-                    m.setStyle(Style.Builder().fromJson(openStreetMapStyleJson(look.dark))) { loaded ->
-                        addLayers(loaded)
-                        style = loaded
-                        render()
-                    }
+                    openOnNests()
+                    // No nests to show, or they could not be loaded: the plain map, then.
+                    postDelayed(::open, NEST_WAIT_MILLIS)
                 }
             }
         }
+    }
+
+    /** Loads the tiles once the camera is on the nests, so the whole world never shows first. */
+    private fun openOnNests() {
+        val shown = content ?: return
+        if (opened || map == null || shown.frameOn.isEmpty()) return
+        frame(shown)
+        post(::open)
+    }
+
+    private fun open() {
+        val map = map ?: return
+        if (opened) return
+        opened = true
+        map.setStyle(Style.Builder().fromJson(openStreetMapStyleJson(look.dark))) { loaded ->
+            addLayers(loaded)
+            style = loaded
+            render()
+            // Without a connection the tiles never finish; the nests still show.
+            postDelayed(::uncover, TILE_WAIT_MILLIS)
+        }
+    }
+
+    private fun uncover() {
+        if (cover.isVisible) cover.animate().alpha(0f).setDuration(AppMotion.Standard.toLong()).withEndAction { cover.isVisible = false }
     }
 
     val unavailable: Boolean get() = view == null
@@ -104,6 +137,7 @@ internal class NestMapView(context: Context, private val scope: CoroutineScope, 
     fun show(next: NestMapContent) {
         if (next == content) return
         content = next
+        openOnNests()
         render()
     }
 
@@ -215,6 +249,8 @@ internal class NestMapView(context: Context, private val scope: CoroutineScope, 
     fun destroy() { pictures?.cancel(); stop(); view?.onDestroy(); view = null; map = null; style = null }
 
     private companion object {
+        const val TILE_WAIT_MILLIS = 1_500L
+        const val NEST_WAIT_MILLIS = 8_000L
         const val CIRCLES = "nest-circles"
         const val DOTS = "nest-spawnpoints"
         const val PICTURES = "nest-pictures"

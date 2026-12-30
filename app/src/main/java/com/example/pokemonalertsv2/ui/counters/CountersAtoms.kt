@@ -360,7 +360,8 @@ internal enum class CountersPhase { UNRESOLVED, LOADING, ERROR, PERSONAL, GENERA
 internal val RaidCountersUiState.phase: CountersPhase
     get() = when {
         unresolvedBossName != null -> CountersPhase.UNRESOLVED
-        isLoading && !hasCounters -> CountersPhase.LOADING
+        // Before the first request nothing is known, which is not the same as "no counters".
+        (isLoading || !visible) && !hasCounters -> CountersPhase.LOADING
         errorMessage != null && !hasCounters -> CountersPhase.ERROR
         showingPersonal -> CountersPhase.PERSONAL
         hasCounters -> CountersPhase.GENERAL

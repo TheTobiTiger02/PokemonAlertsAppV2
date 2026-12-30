@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
@@ -24,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.pokemonalertsv2.MainActivity
+import com.example.pokemonalertsv2.R
 import com.example.pokemonalertsv2.data.AffectedAlert
 import com.example.pokemonalertsv2.data.HundoCP
 import com.example.pokemonalertsv2.data.PokemonAlert
@@ -54,6 +56,7 @@ class AlertDetailActivity : ComponentActivity() {
      */
     private val countersViewModel: RaidCountersViewModel by viewModels()
     private var canEnterPictureInPicture: Boolean = false
+    private var openedFromRow = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +69,9 @@ class AlertDetailActivity : ComponentActivity() {
         preferPersonalTeamOnLaunch =
             intent?.getBooleanExtra(EXTRA_PREFER_PERSONAL_TEAM, false) == true
         onBackPressedDispatcher.addCallback(this) { navigateBack() }
+        val pictureTravel = currentAlert?.takeIf { savedInstanceState == null }?.let(AlertPictureTravel::arrive)
+        openedFromRow = pictureTravel != null
+        if (openedFromRow) fadeOverList(opening = true)
         syncPictureInPictureState()
         canEnterPictureInPicture =
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -114,7 +120,8 @@ class AlertDetailActivity : ComponentActivity() {
                             },
                             raidCountersState = countersState,
                             raidCountersActions = countersActions,
-                            startOnCounters = openCountersOnLaunch
+                            startOnCounters = openCountersOnLaunch,
+                            pictureTravel = pictureTravel
                         )
                     }
                 }
@@ -171,6 +178,26 @@ class AlertDetailActivity : ComponentActivity() {
 
     private fun syncPictureInPictureState() {
         isInPipMode = isInPictureInPictureMode
+    }
+
+    /**
+     * Fades this page over the list instead of sliding it in, so the Pokémon that travels between
+     * them stays where it was until it moves.
+     */
+    private fun fadeOverList(opening: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.detail_fade_in, R.anim.detail_hold)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.detail_hold, R.anim.detail_fade_out)
+        } else {
+            @Suppress("DEPRECATION")
+            if (opening) overridePendingTransition(R.anim.detail_fade_in, R.anim.detail_hold)
+            else overridePendingTransition(R.anim.detail_hold, R.anim.detail_fade_out)
+        }
+    }
+
+    override fun finish() {
+        super.finish()
+        if (openedFromRow) fadeOverList(opening = false)
     }
 
     private fun navigateBack() {

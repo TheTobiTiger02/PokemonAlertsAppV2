@@ -1,5 +1,7 @@
 package com.example.pokemonalertsv2.ui.checklists
 
+import com.example.pokemonalertsv2.ui.motion.appFadeIn
+import com.example.pokemonalertsv2.ui.motion.appFadeOut
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -220,7 +222,7 @@ internal fun GoDexChecklistEditor(
                 ChecklistProgressCard(neededCount = neededCount, caughtCount = caughtCount, totalCount = entries.size)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                GoDexAccessBanner(canEdit, sessionState, isSyncing, syncError, pendingCount, onSignIn)
+                GoDexAccessBanner(canEdit, sessionState, syncError, pendingCount, onSignIn)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 OutlinedTextField(
@@ -260,15 +262,15 @@ internal fun GoDexChecklistEditor(
                             onSelect = { generation = it }
                         )
                         val types = remember(typesByDexAndRegion) { typesByDexAndRegion.values.flatten().distinct().sorted() }
-                        if (types.isNotEmpty()) {
-                            MenuChip(
-                                label = type?.let(::localTypeLabel) ?: stringResource(R.string.checklists_type_any),
-                                selected = type != null,
-                                options = listOf<Pair<String?, String>>(null to stringResource(R.string.checklists_type_any)) +
-                                    types.map { it to localTypeLabel(it) },
-                                onSelect = { type = it }
-                            )
-                        }
+                        // Shown before the types are read, so the row does not shift when they are.
+                        MenuChip(
+                            label = type?.let(::localTypeLabel) ?: stringResource(R.string.checklists_type_any),
+                            selected = type != null,
+                            options = listOf<Pair<String?, String>>(null to stringResource(R.string.checklists_type_any)) +
+                                types.map { it to localTypeLabel(it) },
+                            onSelect = { type = it },
+                            enabled = types.isNotEmpty()
+                        )
                         FilterChip(
                             selected = formsOnly,
                             onClick = { formsOnly = !formsOnly },
@@ -324,6 +326,11 @@ internal fun GoDexChecklistEditor(
                 }
             }
         }
+        // A line over the saved checklist: a refresh changes nothing the user has to wait for.
+        val refreshing = stringResource(R.string.checklists_refreshing)
+        AnimatedVisibility(visible = isSyncing, enter = appFadeIn(), exit = appFadeOut()) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp).semantics { contentDescription = refreshing })
+        }
         AnimatedVisibility(
             visible = selecting,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
@@ -372,10 +379,10 @@ private fun sortLabel(sort: ChecklistSort): String = when (sort) {
 
 /** A filter chip that opens a menu of [options]. */
 @Composable
-private fun <T> MenuChip(label: String, selected: Boolean, options: List<Pair<T, String>>, onSelect: (T) -> Unit) {
+private fun <T> MenuChip(label: String, selected: Boolean, options: List<Pair<T, String>>, onSelect: (T) -> Unit, enabled: Boolean = true) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(selected = selected, onClick = { open = true }, label = { Text(label) })
+        FilterChip(selected = selected, onClick = { open = true }, label = { Text(label) }, enabled = enabled)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (value, text) ->
                 DropdownMenuItem(text = { Text(text) }, onClick = {
@@ -479,7 +486,6 @@ internal fun ChecklistProgressCard(neededCount: Int, caughtCount: Int, totalCoun
 private fun GoDexAccessBanner(
     canEdit: Boolean,
     sessionState: GoDexSessionState,
-    isSyncing: Boolean,
     syncError: String?,
     pendingCount: Int,
     onSignIn: (() -> Unit)?
@@ -500,12 +506,6 @@ private fun GoDexAccessBanner(
                 MaterialTheme.colorScheme.errorContainer,
                 MaterialTheme.colorScheme.onErrorContainer,
                 "Couldn't refresh GoDex: $syncError. The last saved checklist is still shown."
-            )
-        isSyncing ->
-            Triple(
-                MaterialTheme.colorScheme.primaryContainer,
-                MaterialTheme.colorScheme.onPrimaryContainer,
-                "Refreshing GoDex in the background. Your saved checklist is ready to use."
             )
         !canEdit ->
             Triple(

@@ -13,6 +13,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.pokemonalertsv2.catchroutes.CatchPoint
 import com.example.pokemonalertsv2.ui.alerts.MapLibreInitializer
 import com.example.pokemonalertsv2.ui.alerts.openStreetMapStyleJson
+import com.example.pokemonalertsv2.ui.alerts.themedMapView
 import com.example.pokemonalertsv2.ui.components.spriteMarker
 import com.example.pokemonalertsv2.ui.theme.HundoPink
 import com.example.pokemonalertsv2.ui.theme.ShinyGold
@@ -81,7 +82,7 @@ internal class HuntPathMapView(context: Context, private val scope: CoroutineSco
         val caught = catches.filter { it.point != null }
         val all = track + caught.mapNotNull { it.point }
         val first = all.firstOrNull() ?: return
-        view = MapView(context).also { mv ->
+        view = themedMapView(context, look.dark).also { mv ->
             addView(mv, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             mv.onCreate(null)
             mv.getMapAsync { map ->

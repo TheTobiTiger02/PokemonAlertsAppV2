@@ -71,6 +71,7 @@ import com.example.pokemonalertsv2.util.InAppUpdateManager
 import com.example.pokemonalertsv2.util.UpdateCheckSource
 import com.example.pokemonalertsv2.util.UpdateState
 import com.example.pokemonalertsv2.tracking.ArrivalTrackingRepository
+import com.example.pokemonalertsv2.ui.motion.appCut
 import com.example.pokemonalertsv2.ui.motion.appFadeThrough
 import com.example.pokemonalertsv2.ui.motion.appSharedAxisX
 import androidx.compose.material3.SnackbarHost
@@ -124,7 +125,10 @@ internal fun SettingsScreen(
     onOpenChecklists: () -> Unit = {}
 ) {
     var destinationName by rememberSaveable { mutableStateOf(SettingsDestination.OVERVIEW.name) }
-    val destination = SettingsDestination.entries.firstOrNull { it.name == destinationName }
+    var handledRequest by remember { mutableStateOf<SettingsDestination?>(null) }
+    // A page asked for from outside shows at once, not after a look at the page that was open before.
+    val destination = requestedDestination?.takeIf { it != handledRequest }
+        ?: SettingsDestination.entries.firstOrNull { it.name == destinationName }
         ?: SettingsDestination.OVERVIEW
     val navigateTo: (SettingsDestination) -> Unit = { destinationName = it.name }
     LaunchedEffect(requestedDestination) {
@@ -132,6 +136,7 @@ internal fun SettingsScreen(
             navigateTo(it)
             onRequestedDestinationConsumed()
         }
+        handledRequest = requestedDestination
     }
     val parentDestination = SettingsDestination.OVERVIEW
 
@@ -151,6 +156,8 @@ internal fun SettingsScreen(
         arrivalRadiusSlider = arrivalRadius.toFloat()
     }
     val lifecycleOwner = LocalLifecycleOwner.current
+    // False while the tab is still hidden: opening Settings on another page is not a step between pages.
+    val onScreen = { lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED }
     var foregroundLocationGranted by remember { mutableStateOf(false) }
     var backgroundLocationGranted by remember { mutableStateOf(false) }
     var systemNotificationsGranted by remember { mutableStateOf(true) }
@@ -240,7 +247,7 @@ internal fun SettingsScreen(
                     title = {
                         AnimatedContent(
                             targetState = destination.title,
-                            transitionSpec = { appFadeThrough() },
+                            transitionSpec = { if (onScreen()) appFadeThrough() else appCut() },
                             label = "settings_title"
                         ) { title ->
                             Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -249,7 +256,7 @@ internal fun SettingsScreen(
                     navigationIcon = {
                         AnimatedContent(
                             targetState = destination != SettingsDestination.OVERVIEW || onClose != null,
-                            transitionSpec = { appFadeThrough() },
+                            transitionSpec = { if (onScreen()) appFadeThrough() else appCut() },
                             label = "settings_back"
                         ) { showBack ->
                             if (showBack) {
@@ -277,7 +284,7 @@ internal fun SettingsScreen(
                 transitionSpec = {
                     val movingDeeper = targetState != SettingsDestination.OVERVIEW &&
                         initialState == SettingsDestination.OVERVIEW
-                    appSharedAxisX(forward = movingDeeper)
+                    if (onScreen()) appSharedAxisX(forward = movingDeeper) else appCut()
                 },
                 contentKey = { it.name },
                 label = "settings_destination"

@@ -1269,4 +1269,6 @@
     <string name="widget_events_tab_upcoming">Coming up</string>
     <string name="widget_events_tab_selected_cd">%1$s, selected</string>
     <string name="whats_new_events_widget">The events widget leads with the next bonus, and lists what each running event brings.</string>
+    <string name="settings_imported_pokemon">Imported Pokémon</string>
+    <string name="whats_new_transitions">Screens fade and slide into each other instead of blinking, and nothing says “empty” before it has loaded. Open an alert and its Pokémon travels to its place on the map.</string>
 </resources>

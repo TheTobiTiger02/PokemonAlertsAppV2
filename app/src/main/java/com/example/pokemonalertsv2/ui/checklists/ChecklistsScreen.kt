@@ -1,5 +1,8 @@
 package com.example.pokemonalertsv2.ui.checklists
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.rememberScrollState
+import com.example.pokemonalertsv2.ui.motion.appSharedAxisX
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +74,14 @@ object ChecklistDeepLink {
     }
 }
 
+/** What the Checklists tab shows: the lists, or one of them. */
+private sealed class ChecklistPage(val key: String) {
+    data object Lists : ChecklistPage("lists")
+    data object GoDex : ChecklistPage("godex")
+    data class Other(val checklist: ChecklistEntity) : ChecklistPage("other-" + checklist.id)
+    data class DexTracker(val collection: com.example.pokemonalertsv2.data.dextracker.DexTrackerCollection) : ChecklistPage("dextracker-" + collection.id)
+}
+
 /** The Checklists tab: the user's checklists with their progress, and the editor for one. */
 @Composable
 internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit, onOpenSettings: () -> Unit = {}) {
@@ -122,49 +133,67 @@ internal fun ChecklistsRoute(onOpenGoDexSettings: () -> Unit, onOpenSettings: ()
         }
     }
 
+    val badging = remember(allChecklists) { allChecklists.filter { it.useForAlerts }.mapTo(HashSet()) { it.id } }
+    // Read here rather than in the list view, so the lists are complete the moment the user comes back to them.
+    val lists = buildList<ChecklistSummary> {
+        if (config.isConnected) add(
+            checklistSummary(
+                id = ChecklistDeepLink.GODEX,
+                title = config.collectionTitle.ifBlank { stringResource(R.string.settings_godex_collection) },
+                source = stringResource(R.string.checklists_source_godex),
+                entries = goDexEntries
+            ) { openId = ChecklistDeepLink.GODEX }
+        )
+        others.forEach { checklist ->
+            val rows by key(checklist.id) {
+                remember(checklist.id) { checklistRepository.entries(checklist.id) }.collectAsStateWithLifecycle(initialValue = null)
+            }
+            // Left out until it is read: a list that says 0 of 0 claims something that is not true.
+            rows?.let { read ->
+                add(
+                    checklistSummary(
+                        id = checklist.id,
+                        title = checklist.title,
+                        source = stringResource(if (checklist.source == ChecklistEntity.SOURCE_LOCAL) R.string.checklists_source_local else R.string.checklists_source_godex) +
+                            " · " + kindLabel(ChecklistKind.fromName(checklist.kind)),
+                        entries = remember(read) { read.map { it.asGoDexEntry() } },
+                        badges = checklist.id in badging
+                    ) { openId = checklist.id }
+                )
+            }
+        }
+        dexTracker?.lists.orEmpty().forEach { list ->
+            add(dexTrackerSummary(list, ChecklistRepository.dexTrackerChecklistId(list.collection.id) in badging) { dexTrackerOpen = list.collection })
+        }
+    }
+    val listScroll = rememberScrollState()
+    val page = dexTrackerOpen?.let { ChecklistPage.DexTracker(it) }
+        ?: ChecklistPage.GoDex.takeIf { editingGoDex }
+        ?: openOther?.let { ChecklistPage.Other(it) }
+        ?: ChecklistPage.Lists
+
     Box(Modifier.fillMaxSize()) {
-        when {
-            dexTrackerOpen != null -> com.example.pokemonalertsv2.ui.checklists.dextracker.DexTrackerCollectionScreen(
-                dexTrackerOpen!!,
-                onBack = { dexTrackerOpen = null },
-                onSettings = { scope.launch { settingsFor = checklistRepository.dexTrackerSettings(dexTrackerOpen!!) } }
-            )
-            editingGoDex -> GoDexHundoEditor(goDex, goDexEntries, config.collectionTitle, onSettings = onOpenGoDexSettings, onBack = { openId = null })
-            openOther != null -> OtherChecklistEditor(checklistRepository, openOther, onSettings = { settingsFor = openOther }, onBack = { openId = null })
-            else -> {
-                val badging = remember(allChecklists) { allChecklists.filter { it.useForAlerts }.mapTo(HashSet()) { it.id } }
-                val lists = buildList {
-                    if (config.isConnected) add(
-                        checklistSummary(
-                            id = ChecklistDeepLink.GODEX,
-                            title = config.collectionTitle.ifBlank { stringResource(R.string.settings_godex_collection) },
-                            source = stringResource(R.string.checklists_source_godex),
-                            entries = goDexEntries
-                        ) { openId = ChecklistDeepLink.GODEX }
-                    )
-                    others.forEach { checklist ->
-                        val rows by key(checklist.id) {
-                            remember(checklist.id) { checklistRepository.entries(checklist.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
-                        }
-                        add(
-                            checklistSummary(
-                                id = checklist.id,
-                                title = checklist.title,
-                                source = stringResource(if (checklist.source == ChecklistEntity.SOURCE_LOCAL) R.string.checklists_source_local else R.string.checklists_source_godex) +
-                                    " · " + kindLabel(ChecklistKind.fromName(checklist.kind)),
-                                entries = remember(rows) { rows.map { it.asGoDexEntry() } },
-                                badges = checklist.id in badging
-                            ) { openId = checklist.id }
-                        )
-                    }
-                    dexTracker?.lists.orEmpty().forEach { list ->
-                        add(dexTrackerSummary(list, ChecklistRepository.dexTrackerChecklistId(list.collection.id) in badging) { dexTrackerOpen = list.collection })
-                    }
-                }
-                ChecklistList(
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = { appSharedAxisX(forward = targetState != ChecklistPage.Lists) },
+            contentKey = { it.key },
+            label = "checklist_page"
+        ) { shown ->
+            // Only what [shown] carries: the page that leaves is still drawn after it was closed.
+            when (shown) {
+                is ChecklistPage.DexTracker -> com.example.pokemonalertsv2.ui.checklists.dextracker.DexTrackerCollectionScreen(
+                    shown.collection,
+                    initialEntries = dexTracker?.lists?.firstOrNull { it.collection.id == shown.collection.id }?.entries,
+                    onBack = { dexTrackerOpen = null },
+                    onSettings = { scope.launch { settingsFor = checklistRepository.dexTrackerSettings(shown.collection) } }
+                )
+                ChecklistPage.GoDex -> GoDexHundoEditor(goDex, goDexEntries, config.collectionTitle, onSettings = onOpenGoDexSettings, onBack = { openId = null })
+                is ChecklistPage.Other -> OtherChecklistEditor(checklistRepository, shown.checklist, onSettings = { settingsFor = shown.checklist }, onBack = { openId = null })
+                ChecklistPage.Lists -> ChecklistList(
                     lists = lists,
+                    scroll = listScroll,
                     goDexConnected = config.isConnected,
-                    goDexLists = lists.size - (dexTracker?.lists?.size ?: 0) - others.count { it.source == ChecklistEntity.SOURCE_LOCAL },
+                    goDexLists = others.count { it.source != ChecklistEntity.SOURCE_LOCAL } + if (config.isConnected) 1 else 0,
                     dexTracker = dexTracker,
                     busy = busy,
                     onAddGoDex = { adding = true },
@@ -281,8 +310,8 @@ private fun GoDexHundoEditor(goDex: GoDexRepository, entries: List<GoDexEntryEnt
 private fun OtherChecklistEditor(repository: ChecklistRepository, checklist: ChecklistEntity, onSettings: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val rows by remember(checklist.id) { repository.entries(checklist.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val entries = remember(rows) { rows.map { it.asGoDexEntry() } }
+    val rows by remember(checklist.id) { repository.entries(checklist.id) }.collectAsStateWithLifecycle(initialValue = null)
+    val entries = remember(rows) { rows.orEmpty().map { it.asGoDexEntry() } }
     val local = checklist.source == ChecklistEntity.SOURCE_LOCAL
     val account = checklist.isGoDexAccount
     val goDex = remember(context) { GoDexRepository.getInstance(context) }
@@ -303,7 +332,7 @@ private fun OtherChecklistEditor(repository: ChecklistRepository, checklist: Che
             }
         }
     ) { families, types ->
-        GoDexChecklistEditor(
+        if (rows != null) GoDexChecklistEditor(
             entries = entries,
             pendingEntryKeys = pending,
             canEdit = local || account,
