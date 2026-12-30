@@ -47,26 +47,24 @@ class WidgetRadarImageRendererTest {
     }
 
     @Test
-    fun focusFitsOnlySelectedAlertAndLocationWhileOverviewFitsAllAlerts() {
+    fun viewportFitsTheSelectedAlertAndLocationOrEveryAlertWithoutASelection() {
         val selected = RadarVisualMarker("selected", RadarGeoPoint(49.8728, 8.6512))
         val farAway = RadarVisualMarker("far", RadarGeoPoint(50.1109, 8.6821))
         val location = RadarGeoPoint(49.8710, 8.6500)
 
-        val focusPoints = resolveRadarViewportPoints(
+        val selectedPoints = resolveRadarViewportPoints(
             alertMarkers = listOf(selected, farAway),
             selectedAlertId = selected.alertId,
-            viewMode = RadarViewMode.FOCUS,
             locationPoint = location
         )
-        val overviewPoints = resolveRadarViewportPoints(
+        val allPoints = resolveRadarViewportPoints(
             alertMarkers = listOf(selected, farAway),
-            selectedAlertId = selected.alertId,
-            viewMode = RadarViewMode.OVERVIEW,
+            selectedAlertId = null,
             locationPoint = location
         )
 
-        assertEquals(listOf(selected.point, location), focusPoints)
-        assertEquals(listOf(selected.point, farAway.point, location), overviewPoints)
+        assertEquals(listOf(selected.point, location), selectedPoints)
+        assertEquals(listOf(selected.point, farAway.point, location), allPoints)
     }
 
     @Test

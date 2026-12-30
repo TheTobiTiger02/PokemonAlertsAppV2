@@ -62,9 +62,6 @@ import com.example.pokemonalertsv2.ui.theme.Spacing
 // an editor page inside the same panel. The raid counters designs and Settings › Raid counters
 // share it, so a setting reads and edits the same way wherever it is shown.
 
-/** Settings a design keeps outside the panel, so that each one is set in exactly one place. */
-internal enum class SetupItem { WEATHER, LEVEL, SORT, OWNED }
-
 /** What the panel can change beyond [RaidCounterOptions]: only an open raid has these. */
 internal class LiveSetup(val state: RaidCountersUiState, val actions: RaidCountersActions)
 
@@ -81,7 +78,6 @@ internal fun CounterSetupPanel(
     modifier: Modifier = Modifier,
     live: LiveSetup? = null,
     title: String? = null,
-    excluded: Set<SetupItem> = emptySet(),
     scroll: Boolean = true,
     footer: @Composable ColumnScope.() -> Unit = {}
 ) {
@@ -97,7 +93,7 @@ internal fun CounterSetupPanel(
             when (shown) {
                 SetupPage.LIST -> Column(pageModifier.fillMaxWidth()) {
                     title?.let { PanelHeader(title = it) }
-                    SetupList(options, onOptionsChanged, live, excluded) { page = it }
+                    SetupList(options, onOptionsChanged, live) { page = it }
                     footer()
                 }
 
@@ -196,22 +192,19 @@ private fun SetupList(
     options: RaidCounterOptions,
     onOptionsChanged: (RaidCounterOptions) -> Unit,
     live: LiveSetup?,
-    excluded: Set<SetupItem>,
     open: (SetupPage) -> Unit
 ) {
     val defaults = RaidCounterOptions()
     val state = live?.state
     val actions = live?.actions
 
-    if (SetupItem.WEATHER !in excluded) {
-        PanelSectionLabel(stringResource(R.string.alerts_weather))
-        WeatherTiles(
-            selected = options.weather,
-            onSelect = { onOptionsChanged(options.copy(weather = it)) },
-            modifier = Modifier.panelGutter()
-        )
-        state?.let { weatherSourceNote(it) }?.let { PageNote(it) }
-    }
+    PanelSectionLabel(stringResource(R.string.alerts_weather))
+    WeatherTiles(
+        selected = options.weather,
+        onSelect = { onOptionsChanged(options.copy(weather = it)) },
+        modifier = Modifier.panelGutter()
+    )
+    state?.let { weatherSourceNote(it) }?.let { PageNote(it) }
 
     PanelSectionLabel(stringResource(R.string.counters_battle))
     if (state != null) {
@@ -223,19 +216,17 @@ private fun SetupList(
             modifier = Modifier.testTag("setup_row_moveset")
         ) { PanelIcon(R.drawable.ic_category) }
     }
-    if (SetupItem.LEVEL !in excluded) {
-        PanelNavRow(
-            title = stringResource(R.string.counters_attacker_level),
-            summary = if (state?.showingPersonal == true) {
-                "Level ${options.attackerLevel} · yours use their own"
-            } else {
-                "Level ${options.attackerLevel}"
-            },
-            active = options.attackerLevel != defaults.attackerLevel,
-            onClick = { open(SetupPage.LEVEL) },
-            modifier = Modifier.testTag("setup_row_level")
-        ) { PanelIcon(R.drawable.ic_insights) }
-    }
+    PanelNavRow(
+        title = stringResource(R.string.counters_attacker_level),
+        summary = if (state?.showingPersonal == true) {
+            "Level ${options.attackerLevel} · yours use their own"
+        } else {
+            "Level ${options.attackerLevel}"
+        },
+        active = options.attackerLevel != defaults.attackerLevel,
+        onClick = { open(SetupPage.LEVEL) },
+        modifier = Modifier.testTag("setup_row_level")
+    ) { PanelIcon(R.drawable.ic_insights) }
     PanelNavRow(
         title = stringResource(R.string.counters_friendship),
         summary = options.friendship.label,
@@ -250,15 +241,13 @@ private fun SetupList(
         onClick = { open(SetupPage.STRATEGY) },
         modifier = Modifier.testTag("setup_row_strategy")
     ) { PanelIcon(R.drawable.ic_tune) }
-    if (SetupItem.SORT !in excluded) {
-        PanelNavRow(
-            title = stringResource(R.string.counters_rank_by),
-            summary = options.sort.label,
-            active = options.sort != defaults.sort,
-            onClick = { open(SetupPage.SORT) },
-            modifier = Modifier.testTag("setup_row_sort")
-        ) { PanelIcon(R.drawable.ic_filter) }
-    }
+    PanelNavRow(
+        title = stringResource(R.string.counters_rank_by),
+        summary = options.sort.label,
+        active = options.sort != defaults.sort,
+        onClick = { open(SetupPage.SORT) },
+        modifier = Modifier.testTag("setup_row_sort")
+    ) { PanelIcon(R.drawable.ic_filter) }
     PanelSwitchRow(
         title = stringResource(R.string.counters_party_power),
         checked = options.partyPower,
@@ -287,7 +276,7 @@ private fun SetupList(
     )
 
     if (state == null || actions == null) return
-    val showOwned = SetupItem.OWNED !in excluded && state.pokeGenieCount > 0
+    val showOwned = state.pokeGenieCount > 0
     if (!showOwned && !state.hasPersonalSource) return
     PanelSectionLabel(stringResource(R.string.counters_my_pok_mon))
     if (showOwned) {
@@ -298,6 +287,9 @@ private fun SetupList(
             onCheckedChange = actions.onOwnedOnlyChanged,
             icon = { PanelIcon(R.drawable.ic_species) }
         )
+    }
+    if (state.showingPersonal && state.hasBothRosters) {
+        RosterSelector(state, actions, Modifier.panelGutter().padding(bottom = Spacing.sm))
     }
     if (state.hasPersonalSource) {
         val mega = state.activeMegaId?.let { id -> state.megaOptions.firstOrNull { it.pokemonId == id } }

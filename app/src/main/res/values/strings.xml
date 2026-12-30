@@ -183,8 +183,6 @@
     <string name="widget_events_config_title">Events widget</string>
     <string name="widget_radar_description">See nearby active alerts on a compact map.</string>
     <string name="widget_radar_map_cd">Nearby alerts map. Tap to open the Map tab.</string>
-    <string name="widget_radar_show_overview_cd">Show all alerts</string>
-    <string name="widget_radar_show_focus_cd">Focus selected alert</string>
     <string name="widget_radar_next_default_cd">Next alert</string>
     <string name="widget_radar_next_cd">Next alert. Showing %1$d of %2$d.</string>
     <string name="widget_alert_image_cd">Alert image</string>

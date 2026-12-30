@@ -9,6 +9,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.drawable.Icon
+import android.location.Location
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -18,6 +21,7 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.example.pokemonalertsv2.MainActivity
 import com.example.pokemonalertsv2.R
+import com.example.pokemonalertsv2.hunt.formatHuntDuration
 import com.example.pokemonalertsv2.ui.alerts.AlertDetailActivity
 import com.example.pokemonalertsv2.util.TimeUtils
 import com.example.pokemonalertsv2.util.WalkingRouteUtils
@@ -73,7 +77,6 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
             ACTION_TIMER_TICK -> RadarAction.TICK
             ACTION_DATA_CHANGED -> RadarAction.RENDER
             ACTION_NEXT_ALERT -> RadarAction.NEXT
-            ACTION_TOGGLE_VIEW -> RadarAction.TOGGLE_VIEW
             else -> return
         }
         val manager = AppWidgetManager.getInstance(context)
@@ -93,7 +96,7 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
                 manager.partiallyUpdateAppWidget(
                     id,
                     RemoteViews(context.packageName, R.layout.widget_nearby_radar).apply {
-                        setTextViewText(R.id.radar_location_status, "Refreshing…")
+                        setTextViewText(R.id.radar_alert_meta, context.getString(R.string.widget_radar_refreshing))
                     }
                 )
             }
@@ -182,21 +185,15 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
         val requestedState = when (action) {
             RadarAction.RENDER, RadarAction.TICK, RadarAction.USER_REFRESH -> storedState
             RadarAction.NEXT -> advanceRadarSelection(orderedAlerts, storedState)
-            RadarAction.TOGGLE_VIEW -> storedState.copy(
-                viewMode = when (storedState.viewMode) {
-                    RadarViewMode.FOCUS -> RadarViewMode.OVERVIEW
-                    RadarViewMode.OVERVIEW -> RadarViewMode.FOCUS
-                }
-            )
         }
         val selection = resolveRadarSelection(orderedAlerts, requestedState)
         if (selection.state != storedState) {
             RadarWidgetStateStore.save(context, appWidgetId, selection.state)
         }
 
-        val dimensions = radarBitmapDimensions(manager, appWidgetId)
+        val dimensions = radarBitmapDimensions(context, manager, appWidgetId)
         val renderDensity = 2f
-        val mapSnapshot = WidgetRadarImageRenderer.render(
+        suspend fun map(dark: Boolean) = WidgetRadarImageRenderer.render(
             context = context,
             input = RadarRenderInput(
                 alerts = orderedAlerts,
@@ -205,23 +202,32 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
                 heightPx = dimensions.second,
                 density = renderDensity,
                 insets = RadarRenderInsets(
-                    leftPx = (18 * renderDensity).toInt(),
-                    topPx = (64 * renderDensity).toInt(),
-                    rightPx = (18 * renderDensity).toInt(),
-                    bottomPx = (80 * renderDensity).toInt()
+                    // Room for a whole marker at every edge, and for the credit at the top.
+                    leftPx = (24 * renderDensity).toInt(),
+                    topPx = (44 * renderDensity).toInt(),
+                    rightPx = (24 * renderDensity).toInt(),
+                    bottomPx = (24 * renderDensity).toInt()
                 ),
                 selectedAlertId = selection.selectedAlert?.uniqueId,
-                viewMode = selection.state.viewMode
+                dark = dark
             )
         )
         val views = RemoteViews(context.packageName, R.layout.widget_nearby_radar)
-        views.setImageViewBitmap(R.id.radar_map, mapSnapshot.bitmap)
-        views.setTextViewText(R.id.radar_count, loaded.alerts.size.toString())
-        views.setTextViewText(
-            R.id.radar_location_status,
-            buildLocationStatus(context, loaded, mapSnapshot)
-        )
-        bindHeaderActions(context, views, appWidgetId, selection.state)
+        val palette = resolveWidgetThemePalette(context)
+        val mapSnapshot: RadarSnapshot
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && widgetFollowsSystemTheme(context)) {
+            // The home screen changes theme without waking the app, so it gets a map for each and
+            // the layout's own day and night colours.
+            mapSnapshot = map(dark = false)
+            views.setIcon(
+                R.id.radar_map, "setImageIcon",
+                Icon.createWithBitmap(mapSnapshot.bitmap), Icon.createWithBitmap(map(dark = true).bitmap)
+            )
+        } else {
+            mapSnapshot = map(palette.dark)
+            views.setImageViewBitmap(R.id.radar_map, mapSnapshot.bitmap)
+            views.applyRadarWidgetPalette(palette)
+        }
         bindMapActions(context, views, appWidgetId)
         bindSelectedAlert(
             context = context,
@@ -250,59 +256,9 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
             )
         )
-        views.setOnClickPendingIntent(
-            R.id.radar_location_status,
-            PendingIntent.getActivity(
-                context,
-                appWidgetId * REQUEST_CODE_MULTIPLIER + 5,
-                openMapIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
-            )
-        )
     }
 
-    private fun bindHeaderActions(
-        context: Context,
-        views: RemoteViews,
-        appWidgetId: Int,
-        state: RadarWidgetState
-    ) {
-        views.setOnClickPendingIntent(
-            R.id.radar_refresh,
-            radarBroadcastPendingIntent(
-                context = context,
-                appWidgetId = appWidgetId,
-                requestOffset = 1,
-                action = ACTION_REFRESH
-            )
-        )
-        val showOverview = state.viewMode == RadarViewMode.FOCUS
-        views.setImageViewResource(
-            R.id.radar_toggle_view,
-            if (showOverview) R.drawable.ic_fit_map else R.drawable.ic_my_location
-        )
-        views.setContentDescription(
-            R.id.radar_toggle_view,
-            context.getString(
-                if (showOverview) {
-                    R.string.widget_radar_show_overview_cd
-                } else {
-                    R.string.widget_radar_show_focus_cd
-                }
-            )
-        )
-        views.setOnClickPendingIntent(
-            R.id.radar_toggle_view,
-            radarBroadcastPendingIntent(
-                context = context,
-                appWidgetId = appWidgetId,
-                requestOffset = 6,
-                action = ACTION_TOGGLE_VIEW
-            )
-        )
-    }
-
-    private suspend fun bindSelectedAlert(
+    private fun bindSelectedAlert(
         context: Context,
         views: RemoteViews,
         appWidgetId: Int,
@@ -313,7 +269,6 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
     ) {
         val selectedAlert = selection.selectedAlert
         if (selectedAlert == null) {
-            views.setViewVisibility(R.id.radar_alert_image, View.GONE)
             views.setTextViewText(
                 R.id.radar_alert_title,
                 when (loaded.state) {
@@ -325,27 +280,21 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(
                 R.id.radar_alert_meta,
                 if (mapAvailable) {
-                    context.getString(R.string.widget_empty_subtitle)
+                    context.getString(R.string.widget_radar_tap_to_check)
                 } else {
-                    "Map unavailable"
+                    context.getString(R.string.widget_radar_map_unavailable)
                 }
             )
             views.setViewVisibility(R.id.radar_next, View.GONE)
             views.setViewVisibility(R.id.radar_navigate, View.GONE)
-            views.setViewVisibility(R.id.radar_dismiss, View.GONE)
+            // Nothing to open, so the bar checks again. It redraws itself every minute otherwise.
+            views.setOnClickPendingIntent(
+                R.id.radar_summary,
+                radarBroadcastPendingIntent(context, appWidgetId, requestOffset = 1, action = ACTION_REFRESH)
+            )
             return
         }
 
-        views.setViewVisibility(R.id.radar_alert_image, View.VISIBLE)
-        views.setImageViewBitmap(
-            R.id.radar_alert_image,
-            WidgetAlertImageRenderer.render(
-                context = context,
-                alert = selectedAlert,
-                sizeDp = 48,
-                palette = resolveWidgetThemePalette(context)
-            )
-        )
         val remaining = TimeUtils.parseEndTimeToMillis(selectedAlert.endTime)
             ?.minus(System.currentTimeMillis())
         val routeInfo = WalkingRouteUtils.buildRouteDisplayInfo(
@@ -361,19 +310,14 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
             },
             routeInfo = walkingRoutes[selectedAlert.uniqueId]
         )
-        val countdown = remaining?.takeIf { it > 0 }?.let(TimeUtils::formatDurationShort)
-        val routeText = listOfNotNull(
-            routeInfo.distanceText,
-            routeInfo.walkingText
-        ).joinToString(" · ").takeIf(String::isNotBlank)
         views.setTextViewText(R.id.radar_alert_title, selectedAlert.name)
         views.setTextViewText(
             R.id.radar_alert_meta,
             listOfNotNull(
-                "${selection.selectedIndex + 1} of ${selection.alerts.size}",
-                countdown,
-                routeText
-            ).joinToString(" · ")
+                routeInfo.distanceText,
+                remaining?.takeIf { it > 0 }?.let { context.getString(R.string.widget_radar_x_left, formatHuntDuration(it)) },
+                locationNote(context, loaded.location)
+            ).joinToString(", ")
         )
 
         val showNext = selection.alerts.size > 1
@@ -398,7 +342,6 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
             )
         }
         views.setViewVisibility(R.id.radar_navigate, View.VISIBLE)
-        views.setViewVisibility(R.id.radar_dismiss, View.VISIBLE)
         views.setOnClickPendingIntent(
             R.id.radar_summary,
             PendingIntent.getActivity(
@@ -421,33 +364,14 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
             )
         )
-        views.setOnClickPendingIntent(
-            R.id.radar_dismiss,
-            PendingIntent.getBroadcast(
-                context,
-                appWidgetId * REQUEST_CODE_MULTIPLIER + 4,
-                Intent(context, AlertsWidgetProvider::class.java).apply {
-                    action = AlertsWidgetProvider.ACTION_DISMISS_WIDGET
-                    putExtra(AlertsWidgetProvider.EXTRA_DISMISS_ALERT_ID, selectedAlert.uniqueId)
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
-            )
-        )
     }
 
-    private fun buildLocationStatus(
-        context: Context,
-        loaded: WidgetAlertLoader.LoadedAlerts,
-        snapshot: RadarSnapshot
-    ): String = buildString {
-        append(
-            when {
-                loaded.location != null -> radarLocationAgeLabel(loaded.location)
-                !hasLocationPermission(context) -> AppText.get(R.string.widget_enable_location_tap_here)
-                else -> AppText.get(R.string.widget_location_unavailable_tap_to_retry)
-            }
-        )
-        if (!snapshot.mapAvailable) append(" · Map unavailable")
+    /** Why there is no distance, or that it was measured from an old or rough position. */
+    private fun locationNote(context: Context, location: Location?): String? = when {
+        location == null && !hasLocationPermission(context) -> context.getString(R.string.widget_radar_location_off)
+        location == null -> AppText.get(R.string.widget_location_unavailable)
+        System.currentTimeMillis() - location.time > OLD_LOCATION_MILLIS || location.accuracy > 100f -> radarLocationAgeLabel(location)
+        else -> null
     }
 
     private fun radarBroadcastPendingIntent(
@@ -462,18 +386,21 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
         PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
     )
 
+    /** The map's share of the widget, at two pixels per dp. Launchers report portrait as min × max. */
     private fun radarBitmapDimensions(
+        context: Context,
         manager: AppWidgetManager,
         appWidgetId: Int
     ): Pair<Int, Int> {
         val options = manager.getAppWidgetOptions(appWidgetId)
-        val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-            .takeIf { it > 0 } ?: 280
-        val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-            .takeIf { it > 0 } ?: 150
-        val widthPx = (widthDp * 2f).toInt().coerceIn(480, 800)
-        val heightPx = (heightDp * 2f).toInt().coerceIn(260, 480)
-        return widthPx to heightPx
+        val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val widthDp = options.getInt(
+            if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0
+        ).takeIf { it > 0 } ?: 280
+        val heightDp = options.getInt(
+            if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0
+        ).takeIf { it > 0 } ?: 170
+        return (widthDp * 2).coerceIn(320, 900) to ((heightDp - BAR_HEIGHT_DP) * 2).coerceIn(160, 900)
     }
 
     private fun hasLocationPermission(context: Context): Boolean =
@@ -518,10 +445,9 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
         RENDER,
         /** The per-minute tick. Only runs with the screen on, so a fix here is worth its cost. */
         TICK,
-        /** The trainer tapped refresh: always a fresh fix. */
+        /** The trainer tapped the empty bar: always a fresh fix. */
         USER_REFRESH,
-        NEXT,
-        TOGGLE_VIEW
+        NEXT
     }
 
     companion object {
@@ -533,8 +459,9 @@ class NearbyRadarWidgetProvider : AppWidgetProvider() {
             "com.example.pokemonalertsv2.widget.ACTION_TIMER_TICK_RADAR"
         internal const val ACTION_NEXT_ALERT =
             "com.example.pokemonalertsv2.widget.ACTION_NEXT_ALERT_RADAR"
-        internal const val ACTION_TOGGLE_VIEW =
-            "com.example.pokemonalertsv2.widget.ACTION_TOGGLE_VIEW_RADAR"
+        /** Height of the bar in widget_nearby_radar.xml. */
+        private const val BAR_HEIGHT_DP = 62
+        private const val OLD_LOCATION_MILLIS = 5 * 60_000L
         private const val TIMER_REQUEST_CODE = 4026
         private const val REQUEST_CODE_MULTIPLIER = 10
         private const val TAG = "NearbyRadarWidget"

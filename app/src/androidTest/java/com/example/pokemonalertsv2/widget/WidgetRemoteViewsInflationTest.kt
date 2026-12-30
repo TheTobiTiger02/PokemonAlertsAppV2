@@ -24,14 +24,16 @@ class WidgetRemoteViewsInflationTest {
             R.layout.widget_alerts_compact,
             R.layout.widget_alert_item,
             R.layout.widget_alert_loading,
-            R.layout.widget_nearby_radar
+            R.layout.widget_nearby_radar,
+            R.layout.widget_events,
+            R.layout.widget_event_item
         ).forEach { layoutId ->
             RemoteViews(context.packageName, layoutId).apply(context, parent)
         }
     }
 
     @Test
-    fun radarLayoutInflatesAllFocusedInteractionControlsAtFortyEightDp() {
+    fun radarButtonsAreFortyEightDp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val parent = FrameLayout(context)
         val root = RemoteViews(context.packageName, R.layout.widget_nearby_radar)
@@ -39,11 +41,8 @@ class WidgetRemoteViewsInflationTest {
         val expectedSizePx = (48 * context.resources.displayMetrics.density).toInt()
 
         listOf(
-            R.id.radar_toggle_view,
-            R.id.radar_refresh,
             R.id.radar_next,
-            R.id.radar_navigate,
-            R.id.radar_dismiss
+            R.id.radar_navigate
         ).forEach { viewId ->
             val control = root.findViewById<android.view.View>(viewId)
             assertNotNull(control)
@@ -53,13 +52,10 @@ class WidgetRemoteViewsInflationTest {
     }
 
     @Test
-    fun radarSelectionAndViewModeSurviveStoreRecreationAndCanBeRemoved() {
+    fun radarSelectionSurvivesStoreRecreationAndCanBeRemoved() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val appWidgetId = 987_654
-        val expected = RadarWidgetState(
-            selectedAlertId = "Buizel|2099-01-01T10:00:00Z",
-            viewMode = RadarViewMode.OVERVIEW
-        )
+        val expected = RadarWidgetState(selectedAlertId = "Buizel|2099-01-01T10:00:00Z")
 
         try {
             RadarWidgetStateStore.save(context, appWidgetId, expected)
@@ -69,20 +65,19 @@ class WidgetRemoteViewsInflationTest {
             RadarWidgetStateStore.remove(context, appWidgetId)
             val removed = RadarWidgetStateStore.get(context, appWidgetId)
             assertNull(removed.selectedAlertId)
-            assertEquals(RadarViewMode.FOCUS, removed.viewMode)
         } finally {
             RadarWidgetStateStore.remove(context, appWidgetId)
         }
     }
 
     @Test
-    fun radarCarouselAndModeIntentsTargetTheExactWidget() {
+    fun radarIntentsTargetTheExactWidget() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val appWidgetId = 321
 
         listOf(
             NearbyRadarWidgetProvider.ACTION_NEXT_ALERT,
-            NearbyRadarWidgetProvider.ACTION_TOGGLE_VIEW
+            NearbyRadarWidgetProvider.ACTION_REFRESH
         ).forEach { action ->
             val intent = radarWidgetActionIntent(context, appWidgetId, action)
 

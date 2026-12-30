@@ -13,6 +13,8 @@ import com.example.pokemonalertsv2.data.insights.InsightsHistory
 import com.example.pokemonalertsv2.data.insights.SpawnActivity
 import com.example.pokemonalertsv2.data.insights.SpawnDayDetail
 import com.example.pokemonalertsv2.data.insights.SpawnHourResponse
+import com.example.pokemonalertsv2.data.insights.SpawnNestsResponse
+import com.example.pokemonalertsv2.data.insights.SpawnPlacesResponse
 import com.example.pokemonalertsv2.data.insights.SpawnSpeciesResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -246,6 +248,11 @@ class PokemonAlertsRepository @VisibleForTesting internal constructor(
     }
 
     suspend fun fetchSpawnHour(start: Long, area: String?): SpawnHourResponse = service.getSpawnHour(start = start, area = area)
+
+    suspend fun fetchSpawnNests(rotation: String?): SpawnNestsResponse = service.getSpawnNests(rotation)
+
+    suspend fun fetchSpawnPlaces(pokemonId: Int, from: String?, to: String?): SpawnPlacesResponse =
+        service.getSpawnPlaces(pokemonId = pokemonId, from = from, to = to)
 
     suspend fun fetchInsightsHistory(
         startDate: String,

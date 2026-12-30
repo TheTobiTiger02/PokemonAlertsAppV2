@@ -403,6 +403,8 @@ class WalkingRouteRepositoryTest {
             com.example.pokemonalertsv2.data.insights.SpawnSpeciesResponse()
 
         override suspend fun getSpawnDay(day: String, area: String?) = com.example.pokemonalertsv2.data.insights.SpawnDayResponse(day = day)
+        override suspend fun getSpawnNests(rotation: String?) = com.example.pokemonalertsv2.data.insights.SpawnNestsResponse()
+        override suspend fun getSpawnPlaces(pokemonId: Int, from: String?, to: String?) = com.example.pokemonalertsv2.data.insights.SpawnPlacesResponse(pokemonId)
 
         override suspend fun getSpawnHour(start: Long, area: String?) = com.example.pokemonalertsv2.data.insights.SpawnHourResponse(start = start)
 

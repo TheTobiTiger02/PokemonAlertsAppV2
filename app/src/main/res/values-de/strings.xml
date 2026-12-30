@@ -183,8 +183,6 @@
     <string name="widget_events_config_title">Events-Widget</string>
     <string name="widget_radar_description">Aktive Alarme in der Nähe auf einer kompakten Karte.</string>
     <string name="widget_radar_map_cd">Karte mit Alarmen in der Nähe. Tippen öffnet den Karten-Tab.</string>
-    <string name="widget_radar_show_overview_cd">Alle Alarme zeigen</string>
-    <string name="widget_radar_show_focus_cd">Gewählten Alarm fokussieren</string>
     <string name="widget_radar_next_default_cd">Nächster Alarm</string>
     <string name="widget_radar_next_cd">Nächster Alarm. %1$d von %2$d.</string>
     <string name="widget_alert_image_cd">Alarmbild</string>
