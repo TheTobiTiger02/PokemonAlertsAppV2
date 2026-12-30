@@ -9,12 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -22,10 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +45,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.pokemonalertsv2.data.PokemonAlert
 import com.example.pokemonalertsv2.data.database.GoDexEntryEntity
@@ -289,11 +284,6 @@ private fun GoDexTargetRow(
     }
 }
 
-internal enum class GoDexCaughtActionPresentation {
-    ICON,
-    LABELED
-}
-
 /**
  * Shared exact-entry GoDex mutation control used by alert cards, details, and map sheets.
  */
@@ -301,8 +291,7 @@ internal enum class GoDexCaughtActionPresentation {
 internal fun GoDexCaughtAction(
     alert: PokemonAlert,
     matchResult: GoDexMatchResult,
-    modifier: Modifier = Modifier,
-    presentation: GoDexCaughtActionPresentation = GoDexCaughtActionPresentation.ICON
+    modifier: Modifier = Modifier
 ) {
     val control = GoDexCaughtControl(alert, matchResult) ?: return
     val isPending = control.isPending
@@ -318,80 +307,38 @@ internal fun GoDexCaughtAction(
             else -> AppText.get(R.string.alerts_needed)
         }
     }
-    when (presentation) {
-        GoDexCaughtActionPresentation.ICON -> {
-            FilledIconButton(
-                onClick = onClick,
-                modifier = semanticsModifier.size(48.dp),
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = when {
-                        isPending -> MaterialTheme.colorScheme.tertiaryContainer
-                        hasUncatchAction -> Color(0xFF2E7D32).copy(alpha = 0.16f)
-                        else -> MaterialTheme.colorScheme.primaryContainer
-                    },
-                    contentColor = when {
-                        isPending -> MaterialTheme.colorScheme.onTertiaryContainer
-                        hasUncatchAction -> Color(0xFF2E7D32)
-                        else -> MaterialTheme.colorScheme.onPrimaryContainer
-                    }
-                )
-            ) {
-                if (isPending) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                } else {
-                    Icon(
-                        imageVector = if (hasUncatchAction) {
-                            Icons.Filled.CheckCircle
-                        } else {
-                            Icons.Outlined.CheckCircle
-                        },
-                        contentDescription = null
-                    )
-                }
+    FilledIconButton(
+        onClick = onClick,
+        modifier = semanticsModifier.size(48.dp),
+        shape = CircleShape,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = when {
+                isPending -> MaterialTheme.colorScheme.tertiaryContainer
+                hasUncatchAction -> Color(0xFF2E7D32).copy(alpha = 0.16f)
+                else -> MaterialTheme.colorScheme.primaryContainer
+            },
+            contentColor = when {
+                isPending -> MaterialTheme.colorScheme.onTertiaryContainer
+                hasUncatchAction -> Color(0xFF2E7D32)
+                else -> MaterialTheme.colorScheme.onPrimaryContainer
             }
-        }
-        GoDexCaughtActionPresentation.LABELED -> {
-            FilledTonalButton(
-                onClick = onClick,
-                modifier = semanticsModifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = if (isPending) {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer
-                    }
-                )
-            ) {
-                if (isPending) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp
-                    )
+        )
+    ) {
+        if (isPending) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+        } else {
+            Icon(
+                imageVector = if (hasUncatchAction) {
+                    Icons.Filled.CheckCircle
                 } else {
-                    Icon(
-                        imageVector = if (hasUncatchAction) {
-                            Icons.Filled.CheckCircle
-                        } else {
-                            Icons.Outlined.CheckCircle
-                        },
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = actionLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+                    Icons.Outlined.CheckCircle
+                },
+                contentDescription = null
+            )
         }
     }
 }

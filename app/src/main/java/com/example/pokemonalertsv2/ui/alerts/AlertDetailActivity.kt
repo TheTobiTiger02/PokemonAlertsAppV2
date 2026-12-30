@@ -299,6 +299,9 @@ class AlertDetailActivity : ComponentActivity() {
             pokemon = pokemon,
             pokemonForm = pokemonForm,
             pokedexId = pokedexId,
+            expiryVerified = getBooleanExtra(EXTRA_EXPIRY_VERIFIED, true).takeIf { hasExtra(EXTRA_EXPIRY_VERIFIED) },
+            raidLevel = getIntExtra(EXTRA_RAID_LEVEL, -1).takeIf { it >= 0 },
+            breadMode = getIntExtra(EXTRA_BREAD_MODE, -1).takeIf { it >= 0 },
             iv = iv,
             ivAttack = ivAttack,
             ivDefense = ivDefense,
@@ -353,6 +356,9 @@ class AlertDetailActivity : ComponentActivity() {
         private const val EXTRA_POKEMON = "extra_pokemon"
         private const val EXTRA_POKEMON_FORM = "extra_pokemon_form"
         private const val EXTRA_POKEDEX_ID = "extra_pokedex_id"
+        private const val EXTRA_EXPIRY_VERIFIED = "extra_expiry_verified"
+        private const val EXTRA_RAID_LEVEL = "extra_raid_level"
+        private const val EXTRA_BREAD_MODE = "extra_bread_mode"
         private const val EXTRA_IV = "extra_iv"
         private const val EXTRA_IV_ATTACK = "extra_iv_attack"
         private const val EXTRA_IV_DEFENSE = "extra_iv_defense"
@@ -430,6 +436,9 @@ class AlertDetailActivity : ComponentActivity() {
                 putExtra(EXTRA_POKEMON, alert.pokemon)
                 putExtra(EXTRA_POKEMON_FORM, alert.pokemonForm)
                 alert.pokedexId?.let { putExtra(EXTRA_POKEDEX_ID, it) }
+                alert.expiryVerified?.let { putExtra(EXTRA_EXPIRY_VERIFIED, it) }
+                alert.raidLevel?.let { putExtra(EXTRA_RAID_LEVEL, it) }
+                alert.breadMode?.let { putExtra(EXTRA_BREAD_MODE, it) }
                 putExtra(EXTRA_IV, alert.iv)
                 alert.ivAttack?.let { putExtra(EXTRA_IV_ATTACK, it) }
                 alert.ivDefense?.let { putExtra(EXTRA_IV_DEFENSE, it) }

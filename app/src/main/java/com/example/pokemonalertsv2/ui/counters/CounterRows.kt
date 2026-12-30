@@ -1,5 +1,6 @@
 package com.example.pokemonalertsv2.ui.counters
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -315,9 +316,9 @@ private fun CounterRow(
 
 /** The picture, with how many of it there are on its corner. */
 @Composable
-private fun CounterPicture(urls: List<String>, type: String?, count: Int) {
-    Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
-        CounterSprite(urls = urls, size = 44.dp, type = type)
+internal fun CounterPicture(urls: List<String>, type: String?, count: Int, size: Dp = 44.dp) {
+    Box(Modifier.width(size), contentAlignment = Alignment.Center) {
+        CounterSprite(urls = urls, size = size, type = type)
         if (count > 1) {
             Surface(
                 shape = CircleShape,
