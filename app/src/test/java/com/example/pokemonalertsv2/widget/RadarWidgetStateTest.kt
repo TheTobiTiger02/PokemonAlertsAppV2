@@ -58,21 +58,18 @@ class RadarWidgetStateTest {
         val preserved = resolveRadarSelection(
             orderedAlerts = listOf(nearest, second),
             requestedState = RadarWidgetState(
-                selectedAlertId = second.uniqueId,
-                viewMode = RadarViewMode.OVERVIEW
+                selectedAlertId = second.uniqueId
             )
         )
         val replaced = resolveRadarSelection(
             orderedAlerts = listOf(nearest, second),
             requestedState = RadarWidgetState(
-                selectedAlertId = "expired|alert",
-                viewMode = RadarViewMode.FOCUS
+                selectedAlertId = "expired|alert"
             )
         )
 
         assertEquals(second, preserved.selectedAlert)
         assertEquals(1, preserved.selectedIndex)
-        assertEquals(RadarViewMode.OVERVIEW, preserved.state.viewMode)
         assertEquals(nearest, replaced.selectedAlert)
         assertEquals(nearest.uniqueId, replaced.state.selectedAlertId)
     }

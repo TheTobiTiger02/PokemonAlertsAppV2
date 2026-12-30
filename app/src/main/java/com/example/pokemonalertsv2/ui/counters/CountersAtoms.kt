@@ -157,45 +157,6 @@ internal fun SectionLabel(text: String) {
     )
 }
 
-/**
- * Podium tints for the first three rows.
- *
- * Fixed hues rather than theme colours: gold/silver/bronze only read as a podium if they stay
- * metallic in both themes, and they are deliberately the only non-palette colours in the card.
- */
-private val MedalGold = Color(0xFFD9A62E)
-private val MedalSilver = Color(0xFF9AA5B1)
-private val MedalBronze = Color(0xFFB07348)
-
-@Composable
-internal fun RankBadge(rank: Int, highlighted: Boolean = false) {
-    val medal = when (rank) {
-        1 -> MedalGold
-        2 -> MedalSilver
-        3 -> MedalBronze
-        else -> null
-    }
-    val container = when {
-        medal != null -> medal
-        highlighted -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-    }
-    val content = when {
-        medal != null -> Color.White
-        highlighted -> MaterialTheme.colorScheme.onPrimary
-        else -> MaterialTheme.colorScheme.primary
-    }
-    Surface(shape = CircleShape, color = container) {
-        Text(
-            text = rank.toString(),
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-        )
-    }
-}
-
 @Composable
 internal fun UnresolvedState(state: RaidCountersUiState, actions: RaidCountersActions) {
     Column {
@@ -236,52 +197,6 @@ internal fun EmptyState(state: RaidCountersUiState) {
 /** Levels are half steps, so 40.0 reads as "40" and 31.5 as "31.5". */
 internal fun formatLevel(level: Double): String =
     if (level % 1.0 == 0.0) level.toInt().toString() else "%.1f".format(Locale.US, level)
-
-// ── Metric bar ───────────────────────────────────────────────────────────────
-
-/** Below this the bar reads as absent rather than as a very weak counter. */
-private const val MIN_BAR_FRACTION = 0.05f
-
-/**
- * How strong one row is relative to the best row, as a hairline bar.
- *
- * [fraction] comes from `CounterMetric.strengthRatio`, so 1f is always the winner whichever
- * direction the metric runs. The width animates so that changing the sort visibly re-scales
- * the list instead of snapping.
- */
-@Composable
-internal fun MetricBar(
-    fraction: Float,
-    modifier: Modifier = Modifier
-) {
-    val animated by animateFloatAsState(
-        targetValue = fraction.coerceIn(0f, 1f),
-        animationSpec = tween(AppMotion.Standard, easing = LinearOutSlowInEasing),
-        label = "metric_bar"
-    )
-    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
-    // Weak rows fade toward the neutral colour so the eye lands on the top of the list.
-    val fill = lerp(
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-        MaterialTheme.colorScheme.primary,
-        animated
-    )
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(3.dp)
-            .clip(CircleShape)
-            .background(track)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(animated.coerceAtLeast(MIN_BAR_FRACTION))
-                .fillMaxHeight()
-                .clip(CircleShape)
-                .background(fill)
-        )
-    }
-}
 
 /** Rotating affordance so a row reads as expandable; nothing signalled that before. */
 @Composable
@@ -449,53 +364,6 @@ internal fun RowNote(
 }
 
 /**
- * The card each counter row sits in.
- *
- * [owned] paints a left accent stripe with `drawBehind` rather than a sibling `Box`, which
- * would need `IntrinsicSize.Min` on the row just to get a height to fill.
- */
-@Composable
-internal fun CounterRowShell(
-    owned: Boolean,
-    onClick: () -> Unit,
-    expanded: Boolean,
-    content: @Composable () -> Unit
-) {
-    val stripe = MaterialTheme.colorScheme.primary
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceColorAtElevation(if (expanded) 4.dp else 1.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .semantics {
-                role = Role.Button
-                stateDescription = if (expanded) AppText.get(R.string.counters_expanded) else AppText.get(R.string.counters_collapsed)
-            }
-    ) {
-        // Inside the Surface, so the card's own shape clips it. Painting this on the
-        // Surface's modifier instead put it outside that clip and left square corners
-        // hanging past the rounded edge.
-        Box(
-            modifier = Modifier
-                .drawBehind {
-                    if (!owned) return@drawBehind
-                    drawRoundRect(
-                        color = stripe,
-                        size = Size(STRIPE_WIDTH_PX, size.height),
-                        cornerRadius = CornerRadius(STRIPE_WIDTH_PX / 2f)
-                    )
-                }
-                .padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 8.dp)
-        ) {
-            content()
-        }
-    }
-}
-
-private const val STRIPE_WIDTH_PX = 8f
-
-/**
  * Which of the mutually exclusive bodies the card is showing.
  *
  * Extracted from the `when` so that [AnimatedContent] has a target that changes exactly when
@@ -566,17 +434,6 @@ internal fun MoveChips(
                 type = moveTypes[move.uppercase(Locale.ROOT)],
                 modifier = Modifier.weight(1f, fill = false)
             )
-        }
-    }
-}
-
-/** The boss's own types, for the card header. */
-@Composable
-internal fun TypeBadges(types: List<String>, modifier: Modifier = Modifier) {
-    if (types.isEmpty()) return
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        types.forEach { type ->
-            typeLabel(type)?.let { TypeChip(label = it, type = type) }
         }
     }
 }

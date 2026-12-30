@@ -5,15 +5,7 @@ import com.example.pokemonalertsv2.data.PokemonAlert
 import com.example.pokemonalertsv2.util.TimeUtils
 import com.example.pokemonalertsv2.util.WalkingRouteInfo
 
-internal enum class RadarViewMode {
-    FOCUS,
-    OVERVIEW
-}
-
-internal data class RadarWidgetState(
-    val selectedAlertId: String? = null,
-    val viewMode: RadarViewMode = RadarViewMode.FOCUS
-)
+internal data class RadarWidgetState(val selectedAlertId: String? = null)
 
 internal data class RadarSelection(
     val alerts: List<PokemonAlert>,
@@ -25,17 +17,10 @@ internal data class RadarSelection(
 internal object RadarWidgetStateStore {
     private const val PREFS_NAME = "widget_filter_prefs"
     private const val SELECTED_ALERT_PREFIX = "radar_selected_alert_"
-    private const val VIEW_MODE_PREFIX = "radar_view_mode_"
 
     fun get(context: Context, appWidgetId: Int): RadarWidgetState {
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val viewMode = preferences.getString("$VIEW_MODE_PREFIX$appWidgetId", null)
-            ?.let { runCatching { RadarViewMode.valueOf(it) }.getOrNull() }
-            ?: RadarViewMode.FOCUS
-        return RadarWidgetState(
-            selectedAlertId = preferences.getString("$SELECTED_ALERT_PREFIX$appWidgetId", null),
-            viewMode = viewMode
-        )
+        return RadarWidgetState(preferences.getString("$SELECTED_ALERT_PREFIX$appWidgetId", null))
     }
 
     fun save(context: Context, appWidgetId: Int, state: RadarWidgetState) {
@@ -46,7 +31,6 @@ internal object RadarWidgetStateStore {
                 } else {
                     putString("$SELECTED_ALERT_PREFIX$appWidgetId", state.selectedAlertId)
                 }
-                putString("$VIEW_MODE_PREFIX$appWidgetId", state.viewMode.name)
             }
             .commit()
     }
@@ -54,7 +38,6 @@ internal object RadarWidgetStateStore {
     fun remove(context: Context, appWidgetId: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .remove("$SELECTED_ALERT_PREFIX$appWidgetId")
-            .remove("$VIEW_MODE_PREFIX$appWidgetId")
             .commit()
     }
 }

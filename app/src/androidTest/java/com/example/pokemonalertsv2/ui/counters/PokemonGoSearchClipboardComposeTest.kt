@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.AnnotatedString
 import com.example.pokemonalertsv2.data.counters.CounterSourceId
 import com.example.pokemonalertsv2.data.counters.PersonalCounter
@@ -81,12 +80,10 @@ class PokemonGoSearchClipboardComposeTest {
             }
         }
 
-        // The raid's countdown sits in a pill beside the boss.
+        // What the boss hits with sits under its name.
         composeRule.onNodeWithText("Psycho Cut / Shadow Ball", substring = true).assertIsDisplayed()
 
-        composeRule.onNodeWithText("Copy for GO")
-            .performScrollTo()
-            .performClick()
+        composeRule.onNodeWithText("Copy team for GO").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) { clipboard.getText() != null }
 
         val copied = checkNotNull(clipboard.getText()).text
@@ -144,7 +141,7 @@ class PokemonGoSearchClipboardComposeTest {
             }
         }
 
-        composeRule.onNodeWithText("Copy for GO").performScrollTo().performClick()
+        composeRule.onNodeWithText("Copy team for GO").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) { clipboard.getText() != null }
 
         assertEquals(

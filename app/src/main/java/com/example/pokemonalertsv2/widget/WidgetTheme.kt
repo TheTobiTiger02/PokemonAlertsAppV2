@@ -64,6 +64,10 @@ internal data class WidgetThemePalette(
     }
 }
 
+/** False when the trainer fixed the app to light or dark, which the widgets then keep to. */
+internal suspend fun widgetFollowsSystemTheme(context: Context): Boolean =
+    AppThemeMode.fromStored(AlertPreferences(context.alertPreferencesDataStore).themeMode.first()) == AppThemeMode.SYSTEM
+
 internal suspend fun resolveWidgetThemePalette(context: Context): WidgetThemePalette {
     val storedMode = AlertPreferences(context.alertPreferencesDataStore).themeMode.first()
     val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
@@ -102,6 +106,14 @@ internal fun RemoteViews.applyCompactWidgetPalette(palette: WidgetThemePalette) 
     setIconColor(palette.primary, R.id.btn_refresh_compact)
     setImageViewResource(R.id.img_logo_compact, palette.logoDrawable)
     setTextColor(R.id.tv_compact_meta, palette.onSurfaceVariant)
+}
+
+internal fun RemoteViews.applyRadarWidgetPalette(palette: WidgetThemePalette) {
+    setBackgroundResource(R.id.radar_root, palette.backgroundDrawable)
+    setTextColor(R.id.radar_alert_title, palette.onSurface)
+    setTextColor(R.id.radar_alert_meta, palette.onSurfaceVariant)
+    setIconColor(palette.onSurfaceVariant, R.id.radar_next)
+    setIconColor(palette.primary, R.id.radar_navigate)
 }
 
 internal fun RemoteViews.applyItemWidgetPalette(palette: WidgetThemePalette) {

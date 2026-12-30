@@ -517,7 +517,6 @@
     <string name="counters_best_counters">Beste Konter</string>
     <string name="counters_best_megas_for_this_raid">Beste Megas für diesen Raid</string>
     <string name="counters_boss_moveset">Boss-Attacken</string>
-    <string name="counters_boss_moveset_x">Boss-Attacken · %1$s</string>
     <string name="counters_catch_cp_unavailable_can_t_start">Fang-WP nicht verfügbar · Start nicht möglich</string>
     <string name="counters_change">Ändern</string>
     <string name="counters_choose_a_boss_to_see_recommended">Wähle einen Boss, um empfohlene Konter zu sehen</string>
@@ -525,7 +524,6 @@
     <string name="counters_choose_active_mega">Aktive Mega wählen</string>
     <string name="counters_collapsed">Eingeklappt</string>
     <string name="counters_copied_x_pok_mon">%1$s Pokémon kopiert</string>
-    <string name="counters_copy_for_go">Für GO kopieren</string>
     <string name="counters_couldn_t_load_counters">Konter konnten nicht geladen werden.</string>
     <string name="counters_couldn_t_load_counters_check_your">Konter konnten nicht geladen werden. Prüfe deine Verbindung.</string>
     <string name="counters_couldn_t_load_the_current_raid">Die aktuellen Raid-Bosse konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
@@ -537,7 +535,6 @@
     <string name="counters_from_the_raid">Aus dem Raid</string>
     <string name="counters_from_the_raid_not_confirmed_yet">Aus dem Raid, noch nicht bestätigt</string>
     <string name="counters_from_your_collection_ranked_against_this">Aus deiner Sammlung, gegen diesen Boss gerankt.</string>
-    <string name="counters_highlighted_are_x_you_already_own">Hervorgehoben sind %1$s, die du schon besitzt.</string>
     <string name="counters_import_a_pok_genie_csv_to">Importiere eine Poké-Genie-CSV, um deine Pokémon mit Pokébattler zu ranken.</string>
     <string name="counters_in_your_roster_x">In deinem Bestand (%1$s)</string>
     <string name="counters_include">Einbeziehen</string>
@@ -549,7 +546,6 @@
     <string name="counters_loading_counters">Konter werden geladen…</string>
     <string name="counters_loading_current_raid_bosses">Aktuelle Raid-Bosse werden geladen…</string>
     <string name="counters_megas">Megas</string>
-    <string name="counters_more_setup">Weitere Einstellungen</string>
     <string name="counters_my_pok_mon">Meine Pokémon</string>
     <string name="counters_my_pok_mon_moves">Attacken meiner Pokémon</string>
     <string name="counters_my_pok_mon_ranks_each_of">„Meine Pokémon“ bewertet jedes deiner Pokémon auf seinem eigenen Level; dieses Level gilt für die Pokébattler-Liste.</string>
@@ -582,23 +578,16 @@
     <string name="counters_scored_on_best_potential_moves">mit den besten möglichen Attacken bewertet</string>
     <string name="counters_scored_on_your_current_moves">mit deinen aktuellen Attacken bewertet</string>
     <string name="counters_search_boss_or_tier">Boss oder Stufe suchen</string>
-    <string name="counters_setup">Einstellung</string>
-    <string name="counters_setup_x">Einstellung · %1$s</string>
     <string name="counters_shadows">Crypto</string>
     <string name="counters_share_these_counters">Diese Konter teilen</string>
     <string name="counters_showing_cached_counters">Zwischengespeicherte Konter werden gezeigt</string>
     <string name="counters_species_only">Nur Art</string>
     <string name="counters_start_raid_live_update">Raid-Live-Update starten</string>
-    <string name="counters_suggested_team">Vorgeschlagenes Team</string>
     <string name="counters_sunny">Sonnig</string>
     <string name="counters_these_controls_match_the_pok_battler">Diese Einstellungen entsprechen den Raid-Standards von Pokébattler. Ergebnisse bleiben sichtbar, während eine neue Abfrage lädt.</string>
-    <string name="counters_time_remaining">Verbleibende Zeit</string>
     <string name="counters_unconfirmed"> · unbestätigt</string>
     <string name="counters_use_pok_genie_csv">Poké-Genie-CSV verwenden</string>
-    <string name="counters_using_x_this_weather_is_not">%1$s wird verwendet — dieses Wetter ist noch nicht bestätigt.</string>
     <string name="counters_view_recommended_counters">Empfohlene Konter ansehen</string>
-    <string name="counters_your_best_counters">Deine besten Konter</string>
-    <string name="counters_your_levels">Deine Level</string>
     <string name="data_classic_grouping">Klassische Gruppierung</string>
     <string name="data_compact">Kompakt</string>
     <string name="data_everything">Alles</string>
@@ -775,7 +764,6 @@
     <string name="hunt_every_past_hunt_and_its_catches">Alle früheren Hunts und ihre Fänge werden entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="hunt_face_down_during_a_hunt_blacks">Mit dem Display nach unten wird der Bildschirm während eines Hunts schwarz. Lange drücken zum Ausschalten.</string>
     <string name="hunt_from_your_watch">Von deiner Uhr</string>
-    <string name="hunt_gold_where_you_caught">Gold: wo du gefangen hast</string>
     <string name="hunt_heart_rate_per_minute_x_x">Herzfrequenz pro Minute · %1$s–%2$s bpm</string>
     <string name="hunt_hunt_area">Hunt-Gebiet</string>
     <string name="hunt_hunt_battery_saver">Hunt-Energiesparmodus</string>
@@ -787,7 +775,6 @@
     <string name="hunt_more_for_x">Mehr zu %1$s</string>
     <string name="hunt_narrow_it_down">Eingrenzen</string>
     <string name="hunt_no_hunts_yet_finished_hunts_show">Noch keine Hunts. Abgeschlossene Hunts erscheinen hier mit deinen Fängen.</string>
-    <string name="hunt_nothing_caught_this_time">Diesmal nichts gefangen.</string>
     <string name="hunt_only_inside_your_area_x_corners">Nur in deinem Gebiet (%1$s Ecken)</string>
     <string name="hunt_pick_one_or_more">Eins oder mehrere wählen</string>
     <string name="hunt_pick_something_to_hunt">Wähle etwas zum Jagen</string>
@@ -798,7 +785,6 @@
     <string name="hunt_spawns_count_as_in_range_from">Spawns gelten ab %1$s m als in Reichweite.</string>
     <string name="hunt_start_a_hunt">Hunt starten</string>
     <string name="hunt_stop_hunt">Hunt beenden</string>
-    <string name="hunt_teal_your_walk_gold_where_you">Türkis: dein Weg · Gold: wo du gefangen hast</string>
     <string name="hunt_the_hunt_keeps_running_while_you">Der Hunt läuft weiter, während du ihn änderst</string>
     <string name="hunt_the_saved_hunt_and_its_targets">Der gespeicherte Hunt und seine Ziele werden entfernt. Frühere Hunts im Verlauf bleiben.</string>
     <string name="hunt_update_hunt">Hunt aktualisieren</string>
@@ -1134,12 +1120,10 @@
     <string name="widget_approximate">Ungefähr</string>
     <string name="widget_approximate_location_now">Ungefährer Standort · jetzt</string>
     <string name="widget_display_priority">Anzeigepriorität</string>
-    <string name="widget_enable_location_tap_here">Standort aktivieren · hier tippen</string>
     <string name="widget_events_widget">Events-Widget</string>
     <string name="widget_in_x_days">in %1$s Tagen</string>
     <string name="widget_location_now">Standort · jetzt</string>
     <string name="widget_location_unavailable">Standort nicht verfügbar</string>
-    <string name="widget_location_unavailable_tap_to_retry">Standort nicht verfügbar · tippen zum Wiederholen</string>
     <string name="widget_location_updated">Standort aktualisiert</string>
     <string name="widget_refresh_failed">Aktualisierung fehlgeschlagen</string>
     <string name="widget_save_widget">Widget speichern</string>
@@ -1180,4 +1164,61 @@
     <string name="whats_new_detail_panel">Alarmdetails zeigen eine große Karte und ein Feld darunter: Name, Restzeit, Werte und Ort, jeweils einmal. Die Karte folgt dem dunklen Design.</string>
     <string name="whats_new_checklists_first">Checklisten zeigt zuerst deine Listen und was noch fehlt. Konten und neue Listen stehen darunter oder unter Hinzufügen.</string>
     <string name="whats_new_insights_answer">Spawn-Einblicke antwortet mit einem Satz: bester Wochentag, Uhrzeit und Gebiet. Tippe auf den Namen für ein anderes Pokémon.</string>
+    <string name="counters_your_team">Dein Team</string>
+    <string name="counters_more_of_yours">Weitere von dir</string>
+    <string name="counters_top_counters">Top-Konter</string>
+    <string name="counters_copy_team_for_go">Team für GO kopieren</string>
+    <string name="counters_swap_in_x">%1$s einwechseln</string>
+    <string name="counters_use">Nutzen</string>
+    <string name="counters_time_left">übrig</string>
+    <string name="counters_metric_trainers">Trainer nötig</string>
+    <string name="counters_metric_overall">gesamt</string>
+    <string name="counters_metric_time">Zeit bis zum Sieg</string>
+    <string name="counters_metric_power">Stärke</string>
+    <string name="counters_metric_damage">Gesamtschaden</string>
+    <plurals name="counters_x_copies">
+        <item quantity="one">Du hast %1$d</item>
+        <item quantity="other">Du hast %1$d</item>
+    </plurals>
+    <plurals name="counters_x_left_out">
+        <item quantity="one">%1$d Art ausgelassen</item>
+        <item quantity="other">%1$d Arten ausgelassen</item>
+    </plurals>
+    <plurals name="hunt_x_caught_in">
+        <item quantity="one">%1$d gefangen in %2$s</item>
+        <item quantity="other">%1$d gefangen in %2$s</item>
+    </plurals>
+    <string name="hunt_nothing_caught_in">Nichts gefangen in %1$s</string>
+    <string name="hunt_x_walked">%1$s gelaufen</string>
+    <string name="hunt_x_walked_at">%1$s mit %2$s gelaufen</string>
+    <plurals name="hunt_x_steps">
+        <item quantity="one">%1$s Schritt</item>
+        <item quantity="other">%1$s Schritte</item>
+    </plurals>
+    <string name="hunt_heart_rate_x">Puls im Schnitt %1$d</string>
+    <string name="hunt_watch_details_from">Puls und Schritte von %1$s</string>
+    <string name="hunt_your_watch">deiner Uhr</string>
+    <string name="hunt_time_from_to">%1$s bis %2$s</string>
+    <string name="hunt_share">Diese Jagd teilen</string>
+    <string name="hunt_iv_percent">%1$d %% IV</string>
+    <string name="widget_radar_refreshing">Wird aktualisiert…</string>
+    <string name="widget_radar_map_unavailable">Karte nicht verfügbar</string>
+    <string name="widget_radar_tap_to_check">Tippen, um neu zu laden</string>
+    <string name="widget_radar_x_left">noch %1$s</string>
+    <string name="widget_radar_location_off">Standort ist aus</string>
+    <plurals name="counters_bring_x">
+        <item quantity="one">%1$d mitnehmen</item>
+        <item quantity="other">%1$d davon mitnehmen</item>
+    </plurals>
+    <string name="counters_swap_in_detail_x">%1$s, wird deine aktive Mega</string>
+    <string name="counters_no_weather">kein Wetter</string>
+    <string name="counters_poke_genie">Poké Genie</string>
+    <string name="counters_pokebox">Pokébox</string>
+    <string name="counters_at_your_levels">deine Level</string>
+    <string name="counters_you_have_it">Hast du</string>
+    <string name="counters_you_have_it_needs_x">Hast du, braucht %1$s</string>
+    <string name="counters_yours_x">Deins: %1$s</string>
+    <string name="whats_new_counters_team">Raid-Konter beginnen mit dem Team zum Mitnehmen, und ein Zeichen zeigt, wie viele du von einer Art brauchst. Oben wechselst du zwischen Pokébattler und deinen Pokémon.</string>
+    <string name="whats_new_radar_widget">Das Radar-Widget ist jetzt vor allem Karte, der Alarm steht in einer Leiste darunter. Es folgt dem hellen und dunklen Design.</string>
+    <string name="whats_new_hunt_summary">Eine beendete Jagd öffnet sich mit ihrer Karte und zeigt, was du wo gefangen hast.</string>
 </resources>

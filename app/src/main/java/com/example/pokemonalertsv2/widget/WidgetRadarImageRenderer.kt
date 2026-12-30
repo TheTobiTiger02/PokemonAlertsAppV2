@@ -44,7 +44,7 @@ internal data class RadarRenderInput(
     val density: Float,
     val insets: RadarRenderInsets = RadarRenderInsets(),
     val selectedAlertId: String? = null,
-    val viewMode: RadarViewMode = RadarViewMode.FOCUS
+    val dark: Boolean = false
 )
 
 internal data class RadarGeoPoint(val latitude: Double, val longitude: Double)
@@ -107,17 +107,12 @@ internal fun radarRenderableAlerts(
 internal fun resolveRadarViewportPoints(
     alertMarkers: List<RadarVisualMarker>,
     selectedAlertId: String?,
-    viewMode: RadarViewMode,
     locationPoint: RadarGeoPoint?,
     accuracyBounds: List<RadarGeoPoint> = emptyList()
 ): List<RadarGeoPoint> {
-    val alertPoints = if (viewMode == RadarViewMode.FOCUS) {
-        alertMarkers.firstOrNull { it.alertId == selectedAlertId }
-            ?.let { listOf(it.point) }
-            ?: alertMarkers.map { it.point }
-    } else {
-        alertMarkers.map { it.point }
-    }
+    val alertPoints = alertMarkers.firstOrNull { it.alertId == selectedAlertId }
+        ?.let { listOf(it.point) }
+        ?: alertMarkers.map { it.point }
     return buildList {
         addAll(alertPoints)
         locationPoint?.let(::add)
@@ -250,7 +245,6 @@ internal object WidgetRadarImageRenderer {
             val fitPoints = resolveRadarViewportPoints(
                 alertMarkers = alertMarkers,
                 selectedAlertId = input.selectedAlertId,
-                viewMode = input.viewMode,
                 locationPoint = input.location?.let {
                     RadarGeoPoint(it.latitude, it.longitude)
                 },
@@ -272,7 +266,8 @@ internal object WidgetRadarImageRenderer {
                 zoom = viewport.zoom,
                 drawCenterMarker = false,
                 // The radar layout has its own attribution chip.
-                drawAttribution = false
+                drawAttribution = false,
+                dark = input.dark
             )
             val mapAvailable = baseMap != null
             val output = baseMap?.copy(Bitmap.Config.ARGB_8888, true)
@@ -280,7 +275,7 @@ internal object WidgetRadarImageRenderer {
                     input.widthPx,
                     input.heightPx,
                     Bitmap.Config.ARGB_8888
-                ).also { Canvas(it).drawColor(0xFFE2E7EC.toInt()) }
+                ).also { Canvas(it).drawColor(if (input.dark) 0xFF20252E.toInt() else 0xFFE2E7EC.toInt()) }
             val canvas = Canvas(output)
 
             input.location?.let { location ->
@@ -372,7 +367,7 @@ internal object WidgetRadarImageRenderer {
 
             if (!mapAvailable) {
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0xFF263238.toInt()
+                    color = if (input.dark) 0xFFF2F4F8.toInt() else 0xFF263238.toInt()
                     textSize = 14f * input.density
                     isFakeBoldText = true
                 }

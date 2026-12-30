@@ -1444,7 +1444,13 @@ internal fun createImmediateOpenStreetMapMarker(
     )
 }
 
-internal fun openStreetMapStyleJson(): String {
+/** [dark] turns the light tiles into a dark map: inverted, with the hues turned back and muted. */
+internal fun openStreetMapStyleJson(dark: Boolean = false): String {
+    val paint = if (dark) {
+        """, "paint": {"raster-brightness-min": 0.95, "raster-brightness-max": 0.08, "raster-hue-rotate": 180, "raster-saturation": -0.35}"""
+    } else {
+        ""
+    }
     val tileUrl = BuildConfig.OSM_TILE_URL
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
@@ -1465,7 +1471,7 @@ internal fun openStreetMapStyleJson(): String {
             {
               "id": "openstreetmap",
               "type": "raster",
-              "source": "openstreetmap"
+              "source": "openstreetmap"$paint
             }
           ]
         }

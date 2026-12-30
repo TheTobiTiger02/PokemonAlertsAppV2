@@ -212,11 +212,7 @@ internal fun HuntHistoryScreen(onBack: () -> Unit) {
     }
 
     opened?.let { summary ->
-        HuntSummarySheet(
-            summary,
-            doneLabel = stringResource(R.string.catchroutes_close),
-            title = DateFormat.getDateInstance(DateFormat.FULL).format(Date(summary.startedAtMillis))
-        ) { opened = null }
+        HuntSummarySheet(summary) { opened = null }
     }
 
     if (confirmClear) {

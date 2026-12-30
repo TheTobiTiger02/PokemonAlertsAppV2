@@ -518,7 +518,6 @@
     <string name="counters_best_counters">Best counters</string>
     <string name="counters_best_megas_for_this_raid">Best megas for this raid</string>
     <string name="counters_boss_moveset">Boss moveset</string>
-    <string name="counters_boss_moveset_x">Boss moveset · %1$s</string>
     <string name="counters_catch_cp_unavailable_can_t_start">Catch CP unavailable · can\'t start</string>
     <string name="counters_change">Change</string>
     <string name="counters_choose_a_boss_to_see_recommended">Choose a boss to see recommended counters</string>
@@ -526,7 +525,6 @@
     <string name="counters_choose_active_mega">Choose active mega</string>
     <string name="counters_collapsed">Collapsed</string>
     <string name="counters_copied_x_pok_mon">Copied %1$s Pokémon</string>
-    <string name="counters_copy_for_go">Copy for GO</string>
     <string name="counters_couldn_t_load_counters">Couldn\'t load counters.</string>
     <string name="counters_couldn_t_load_counters_check_your">Couldn\'t load counters. Check your connection.</string>
     <string name="counters_couldn_t_load_the_current_raid">Couldn\'t load the current raid bosses. Check your connection and retry.</string>
@@ -538,7 +536,6 @@
     <string name="counters_from_the_raid">From the raid</string>
     <string name="counters_from_the_raid_not_confirmed_yet">From the raid, not confirmed yet</string>
     <string name="counters_from_your_collection_ranked_against_this">From your collection, ranked against this boss.</string>
-    <string name="counters_highlighted_are_x_you_already_own">Highlighted are %1$s you already own.</string>
     <string name="counters_import_a_pok_genie_csv_to">Import a Poké Genie CSV to rank your Pokémon with Pokébattler.</string>
     <string name="counters_in_your_roster_x">In your roster (%1$s)</string>
     <string name="counters_include">Include</string>
@@ -550,7 +547,6 @@
     <string name="counters_loading_counters">Loading counters…</string>
     <string name="counters_loading_current_raid_bosses">Loading current raid bosses…</string>
     <string name="counters_megas">Megas</string>
-    <string name="counters_more_setup">More setup</string>
     <string name="counters_my_pok_mon">My Pokémon</string>
     <string name="counters_my_pok_mon_moves">My Pokémon moves</string>
     <string name="counters_my_pok_mon_ranks_each_of">My Pokémon ranks each of yours at its own level; this level is for the Pokébattler list.</string>
@@ -583,23 +579,16 @@
     <string name="counters_scored_on_best_potential_moves">scored on best potential moves</string>
     <string name="counters_scored_on_your_current_moves">scored on your current moves</string>
     <string name="counters_search_boss_or_tier">Search boss or tier</string>
-    <string name="counters_setup">Setup</string>
-    <string name="counters_setup_x">Setup · %1$s</string>
     <string name="counters_shadows">Shadows</string>
     <string name="counters_share_these_counters">Share these counters</string>
     <string name="counters_showing_cached_counters">Showing cached counters</string>
     <string name="counters_species_only">Species only</string>
     <string name="counters_start_raid_live_update">Start Raid Live Update</string>
-    <string name="counters_suggested_team">Suggested team</string>
     <string name="counters_sunny">Sunny</string>
     <string name="counters_these_controls_match_the_pok_battler">These controls match the Pokébattler raid defaults. Results stay visible while a new query loads.</string>
-    <string name="counters_time_remaining">Time remaining</string>
     <string name="counters_unconfirmed"> · unconfirmed</string>
     <string name="counters_use_pok_genie_csv">Use Poké Genie CSV</string>
-    <string name="counters_using_x_this_weather_is_not">Using %1$s — this weather is not confirmed yet.</string>
     <string name="counters_view_recommended_counters">View recommended counters</string>
-    <string name="counters_your_best_counters">Your best counters</string>
-    <string name="counters_your_levels">Your levels</string>
     <string name="data_classic_grouping">Classic grouping</string>
     <string name="data_compact">Compact</string>
     <string name="data_everything">Everything</string>
@@ -776,7 +765,6 @@
     <string name="hunt_every_past_hunt_and_its_catches">Every past hunt and its catches are removed. This cannot be undone.</string>
     <string name="hunt_face_down_during_a_hunt_blacks">Face down during a hunt blacks out the screen. Long press it to turn off.</string>
     <string name="hunt_from_your_watch">From your watch</string>
-    <string name="hunt_gold_where_you_caught">Gold: where you caught</string>
     <string name="hunt_heart_rate_per_minute_x_x">Heart rate per minute · %1$s–%2$s bpm</string>
     <string name="hunt_hunt_area">Hunt area</string>
     <string name="hunt_hunt_battery_saver">Hunt Battery Saver</string>
@@ -788,7 +776,6 @@
     <string name="hunt_more_for_x">More for %1$s</string>
     <string name="hunt_narrow_it_down">Narrow it down</string>
     <string name="hunt_no_hunts_yet_finished_hunts_show">No hunts yet. Finished hunts show up here with what you caught.</string>
-    <string name="hunt_nothing_caught_this_time">Nothing caught this time.</string>
     <string name="hunt_only_inside_your_area_x_corners">Only inside your area (%1$s corners)</string>
     <string name="hunt_pick_one_or_more">Pick one or more</string>
     <string name="hunt_pick_something_to_hunt">Pick something to hunt</string>
@@ -799,7 +786,6 @@
     <string name="hunt_spawns_count_as_in_range_from">Spawns count as in range from %1$s m.</string>
     <string name="hunt_start_a_hunt">Start a hunt</string>
     <string name="hunt_stop_hunt">Stop hunt</string>
-    <string name="hunt_teal_your_walk_gold_where_you">Teal: your walk · gold: where you caught</string>
     <string name="hunt_the_hunt_keeps_running_while_you">The hunt keeps running while you change it</string>
     <string name="hunt_the_saved_hunt_and_its_targets">The saved hunt and its targets are removed. Past hunts in your history stay.</string>
     <string name="hunt_update_hunt">Update hunt</string>
@@ -1135,12 +1121,10 @@
     <string name="widget_approximate">Approximate</string>
     <string name="widget_approximate_location_now">Approximate location · now</string>
     <string name="widget_display_priority">Display priority</string>
-    <string name="widget_enable_location_tap_here">Enable location · tap here</string>
     <string name="widget_events_widget">Events widget</string>
     <string name="widget_in_x_days">in %1$s days</string>
     <string name="widget_location_now">Location · now</string>
     <string name="widget_location_unavailable">Location unavailable</string>
-    <string name="widget_location_unavailable_tap_to_retry">Location unavailable · tap to retry</string>
     <string name="widget_location_updated">Location updated</string>
     <string name="widget_refresh_failed">Refresh failed</string>
     <string name="widget_save_widget">Save widget</string>
@@ -1181,4 +1165,61 @@
     <string name="whats_new_detail_panel">Alert details open on a large map with one panel: name, time left, numbers and place, each once. The map follows the dark theme.</string>
     <string name="whats_new_checklists_first">Checklists shows your lists first, with what is still missing. Accounts and new lists are below, or under Add.</string>
     <string name="whats_new_insights_answer">Spawn insights answers in a sentence: the best weekday, hour and area for a species. Tap its name to look up another one.</string>
+    <string name="counters_your_team">Your team</string>
+    <string name="counters_more_of_yours">More of yours</string>
+    <string name="counters_top_counters">Top counters</string>
+    <string name="counters_copy_team_for_go">Copy team for GO</string>
+    <string name="counters_swap_in_x">Swap in %1$s</string>
+    <string name="counters_use">Use</string>
+    <string name="counters_time_left">left</string>
+    <string name="counters_metric_trainers">trainers needed</string>
+    <string name="counters_metric_overall">overall</string>
+    <string name="counters_metric_time">time to win</string>
+    <string name="counters_metric_power">power</string>
+    <string name="counters_metric_damage">total damage</string>
+    <plurals name="counters_x_copies">
+        <item quantity="one">You have %1$d</item>
+        <item quantity="other">You have %1$d</item>
+    </plurals>
+    <plurals name="counters_x_left_out">
+        <item quantity="one">%1$d kind left out</item>
+        <item quantity="other">%1$d kinds left out</item>
+    </plurals>
+    <plurals name="hunt_x_caught_in">
+        <item quantity="one">%1$d caught in %2$s</item>
+        <item quantity="other">%1$d caught in %2$s</item>
+    </plurals>
+    <string name="hunt_nothing_caught_in">Nothing caught in %1$s</string>
+    <string name="hunt_x_walked">%1$s walked</string>
+    <string name="hunt_x_walked_at">%1$s walked at %2$s</string>
+    <plurals name="hunt_x_steps">
+        <item quantity="one">%1$s step</item>
+        <item quantity="other">%1$s steps</item>
+    </plurals>
+    <string name="hunt_heart_rate_x">heart rate %1$d on average</string>
+    <string name="hunt_watch_details_from">Heart rate and steps from %1$s</string>
+    <string name="hunt_your_watch">your watch</string>
+    <string name="hunt_time_from_to">%1$s to %2$s</string>
+    <string name="hunt_share">Share this hunt</string>
+    <string name="hunt_iv_percent">%1$d%% IV</string>
+    <string name="widget_radar_refreshing">Refreshing…</string>
+    <string name="widget_radar_map_unavailable">Map unavailable</string>
+    <string name="widget_radar_tap_to_check">Tap to check again</string>
+    <string name="widget_radar_x_left">%1$s left</string>
+    <string name="widget_radar_location_off">location is off</string>
+    <plurals name="counters_bring_x">
+        <item quantity="one">Bring %1$d</item>
+        <item quantity="other">Bring %1$d of them</item>
+    </plurals>
+    <string name="counters_swap_in_detail_x">%1$s, sets your active mega</string>
+    <string name="counters_no_weather">no weather</string>
+    <string name="counters_poke_genie">Poké Genie</string>
+    <string name="counters_pokebox">Pokébox</string>
+    <string name="counters_at_your_levels">your own levels</string>
+    <string name="counters_you_have_it">You have it</string>
+    <string name="counters_you_have_it_needs_x">You have it, needs %1$s</string>
+    <string name="counters_yours_x">Yours: %1$s</string>
+    <string name="whats_new_counters_team">Raid counters start with the team to bring, and a badge shows how many of one species. Switch between Pokébattler and My Pokémon at the top.</string>
+    <string name="whats_new_radar_widget">The Nearby Radar widget is mostly map now, with the alert in a bar below. It follows light and dark mode.</string>
+    <string name="whats_new_hunt_summary">A finished hunt opens on its map, with what you caught where you caught it.</string>
 </resources>

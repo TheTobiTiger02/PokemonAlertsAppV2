@@ -42,7 +42,6 @@
     <string name="i18n_offline_map">Offline map · %1$s</string>
     <string name="i18n_offline_saved">%1$s saved</string>
     <string name="i18n_offline_hint">Areas you have viewed work without a connection. Saving an area also fetches closer zoom levels.</string>
-    <string name="i18n_counters_no_mega">No mega active, so none is suggested. Pick yours under Active mega.</string>
     <string name="i18n_counters_personal_hint">To rank your own Pokémon, import a Poké Genie CSV or sign in to Pokébattler in Settings › Raid counters.</string>
     <string name="i18n_counters_degraded">Pokébattler has no ranking for this boss at %1$s. Showing its level 40, no-friendship results.</string>
     <string name="i18n_pokegenie_export_hint">In Poké Genie: Menu → Export/Backup → Export scan data to CSV, then choose Pokémon Alerts. You can also pick the file here.</string>

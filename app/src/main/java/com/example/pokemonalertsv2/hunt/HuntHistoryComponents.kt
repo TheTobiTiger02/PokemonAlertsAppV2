@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -213,19 +212,6 @@ private fun HeartRateChart(perMinute: List<Int>, modifier: Modifier = Modifier) 
             if (!started) { path.moveTo(x, y(v)); started = true } else path.lineTo(x, y(v))
         }
         drawPath(path, HeartRed, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-}
-
-/** "Shiny", "100%", "IV 87", "CP 1234" badges for one catch. */
-@Composable
-internal fun CatchBadges(catch: HuntCatch) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (catch.shiny) StatPill(stringResource(R.string.alerts_shiny_2), icon = Icons.Filled.Star, tint = Color.Black, container = ShinyGold)
-        catch.iv?.let { iv ->
-            if (iv == 100) StatPill("100%", tint = Color.White, container = HundoPink)
-            else StatPill(stringResource(R.string.alerts_iv_x, iv), container = MaterialTheme.colorScheme.surfaceContainerHighest, tint = MaterialTheme.colorScheme.onSurface)
-        }
-        catch.cp?.let { StatPill(stringResource(R.string.alerts_cp_x, it), container = MaterialTheme.colorScheme.surfaceContainerHighest, tint = MaterialTheme.colorScheme.onSurface) }
     }
 }
 
